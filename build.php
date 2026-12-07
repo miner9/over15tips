@@ -54,6 +54,16 @@ foreach ($matchPages as $t) {
     $urls[] = SITE_URL . '/' . substr($f, 0, -5);
 }
 echo count($matchPages) . " σελίδες αγώνων\n";
+// Μόνιμες σελίδες για αγώνες που έπαιξαν (τελευταίες 120 ημέρες), ώστε τα παλιά URL να μην επιστρέφουν 404
+$have = []; foreach ($matchPages as $t) $have[$t['id']] = true;
+$past = 0; $since = gmdate('Y-m-d\TH:i:s\Z', time() - 120 * 86400);
+foreach ($data['leagues'] as $code => $ms) foreach ($ms as $m) {
+    if (isset($have[$m['id']]) || $m['status'] !== 'FINISHED' || $m['utc'] < $since) continue;
+    $f = 'agonas/' . slugify($m['h']['n'] . ' ' . $m['a']['n']) . '-' . date('Y-m-d', strtotime($m['utc'])) . '.html';
+    file_put_contents("$out/$f", render(['p' => 'past', 'id' => $m['id']]));
+    $past++;
+}
+echo "$past σελίδες ολοκληρωμένων αγώνων\n";
 
 // ---- Εικόνες για Instagram/TikTok (το PNG το βγάζει το GitHub Action με headless Chrome)
 @mkdir("$out/share", 0755, true);

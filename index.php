@@ -3,7 +3,7 @@ require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/articles.php';
 
 $page = $_GET['p'] ?? 'home';
-if (!in_array($page, ['home', 'over25', 'gg', 'method', 'privacy', 'terms', 'match', 'results', 'live', 'table', 'art', 'paroli'], true)) $page = 'home';
+if (!in_array($page, ['home', 'over25', 'gg', 'method', 'privacy', 'terms', 'match', 'results', 'live', 'table', 'art', 'paroli', 'past'], true)) $page = 'home';
 $ART = $page === 'art' ? (ARTICLES[$_GET['a'] ?? ''] ?? null) : null;
 if ($page === 'art' && !$ART) $page = 'home';
 if ($ART) $ART = array_map(fn($x) => str_replace('{SITE}', SITE_NAME, $x), $ART);
@@ -20,6 +20,12 @@ $M = null;
 if ($page === 'match') {
     foreach ($tips as $t) if ((string)$t['id'] === (string)($_GET['id'] ?? '')) $M = $t;
     if (!$M) $page = 'home';
+}
+// Ολοκληρωμένος αγώνας (μόνιμη σελίδα αποτελέσματος, ώστε τα παλιά URL να μη βγάζουν 404)
+$P = null;
+if ($page === 'past') {
+    foreach ($data['leagues'] as $code => $ms) foreach ($ms as $m) if ((string)$m['id'] === (string)($_GET['id'] ?? '')) $P = $m + ['lg' => $code, 'ts' => strtotime($m['utc'])];
+    if (!$P) $page = 'home';
 }
 $updated = $data['fetched'] ? date('d/m H:i', $data['fetched']) : '—';
 $totalUpcoming = 0;
@@ -52,6 +58,13 @@ $desc = $page === 'over25' ? 'Δωρεάν προγνωστικά Over 2.5 γκ�
      : ($page === 'gg' ? 'Δωρεάν προγνωστικά Γκολ-Γκολ (GG) για σήμερα και αύριο, με βάση τα τελευταία 3 παιχνίδια κάθε ομάδας σε ' . count(LEAGUES) . ' ευρωπαϊκές διοργανώσεις.'
      : 'Δωρεάν προγνωστικά Over 1.5 γκολ για σήμερα και αύριο. Ανάλυση των τελευταίων 3 αγώνων κάθε ομάδας σε Premier League, Serie A, La Liga, Bundesliga και άλλα.')))));
 $canon = SITE_URL . ($page === 'home' ? '/' : ($page === 'table' ? '/vathmologia/' . slugify(LEAGUES[$TL]) : ($page === 'art' ? '/' . $_GET['a'] : '/' . $page)));
+if ($P) {
+    $pn = gr_team($P['h']['n']) . ' – ' . gr_team($P['a']['n']);
+    $psc = $P['status'] === 'FINISHED' && $P['hg'] !== null ? $P['hg'] . '-' . $P['ag'] : '';
+    $titles['past'] = $pn . ($psc ? " $psc" : '') . ' (' . date('d/m', $P['ts']) . ') Αποτέλεσμα & Προγνωστικά | ' . SITE_NAME;
+    $desc = $pn . ' (' . $P['h']['n'] . ' – ' . $P['a']['n'] . '), ' . (LEAGUES[$P['lg']] ?? '') . ', ' . date('d/m/Y', $P['ts']) . ($psc ? ": τελικό σκορ $psc" : '') . '. Τι είχαμε προβλέψει για Over 1.5, Over 2.5 και Γκολ-Γκολ και ποιοι είναι οι επόμενοι αγώνες των δύο ομάδων.';
+    $canon = SITE_URL . '/agonas/' . slugify($P['h']['n'] . ' ' . $P['a']['n']) . '-' . date('Y-m-d', $P['ts']);
+}
 if ($M) {
     $mn = $M['home']['g'] . ' – ' . $M['away']['g'];
     $mnL = $M['home']['n'] . ' – ' . $M['away']['n'];
@@ -451,6 +464,35 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
   <?= ad_slot(ADSENSE_SLOT_BOTTOM) ?>
   <p style="font-size:12px;color:var(--mut2);margin-top:18px">Στατιστική εκτίμηση, όχι εγγύηση. 21+ | Παίξε υπεύθυνα.</p>
   <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'SportsEvent', 'name' => "$hn vs $an", 'startDate' => date('c', $t['ts']), 'sport' => 'Soccer', 'homeTeam' => ['@type' => 'SportsTeam', 'name' => $hn], 'awayTeam' => ['@type' => 'SportsTeam', 'name' => $an], 'endDate' => date('c', $t['ts'] + 7200), 'image' => [SITE_URL . '/assets/og.png'], 'description' => "$hn – $an ({$t['leagueName']}): Over 1.5 {$t['m']['o15']['conf']}%, Over 2.5 {$t['m']['o25']['conf']}%, Γκολ-Γκολ {$t['m']['gg']['conf']}%.", 'location' => ['@type' => 'Place', 'name' => 'Γήπεδο ' . $hn, 'address' => ['@type' => 'PostalAddress', 'name' => $t['home']['n'], 'addressCountry' => ['PL' => 'GB', 'ELC' => 'GB', 'PD' => 'ES', 'SA' => 'IT', 'BL1' => 'DE', 'FL1' => 'FR', 'DED' => 'NL', 'PPL' => 'PT'][$t['league']] ?? 'EU']], 'organizer' => ['@type' => 'Organization', 'name' => $t['leagueName']], 'performer' => [['@type' => 'SportsTeam', 'name' => $hn], ['@type' => 'SportsTeam', 'name' => $an]], 'eventStatus' => 'https://schema.org/EventScheduled', 'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode'], JSON_UNESCAPED_UNICODE) ?></script>
+</div>
+
+<?php elseif ($page === 'past'):
+  $tr = load_tracked(); $hg = $P['hg']; $ag = $P['ag']; $fin = $P['status'] === 'FINISHED' && $hg !== null;
+  $upc = array_values(array_filter(analyse($data, 'all', 0), fn($t) => in_array($P['h']['id'], [$t['home']['id'], $t['away']['id']], true) || in_array($P['a']['id'], [$t['home']['id'], $t['away']['id']], true)));
+  usort($upc, fn($a, $b) => $a['ts'] <=> $b['ts']); $upc = array_slice($upc, 0, 4); ?>
+<div class="wrap page" style="max-width:860px">
+  <div class="crumbs"><a href="./">Αρχική</a> › <a href="<?= e(table_url($P['lg'])) ?>"><?= e(LEAGUES[$P['lg']] ?? '') ?></a> › Αποτέλεσμα</div>
+  <h1><?= e(gr_team($P['h']['n'])) ?> – <?= e(gr_team($P['a']['n'])) ?><?= $fin ? ' <span style="color:var(--acc)">' . $hg . '-' . $ag . '</span>' : '' ?></h1>
+  <p><?= e(LEAGUES[$P['lg']] ?? '') ?> · <?= date('d/m/Y H:i', $P['ts']) ?> · <?= $fin ? 'Ο αγώνας ολοκληρώθηκε.' : 'Ο αγώνας δεν έχει ολοκληρωθεί ακόμα.' ?></p>
+  <?php $rows = []; foreach (['o15' => 'Over 1.5', 'o25' => 'Over 2.5', 'gg' => 'Γκολ-Γκολ'] as $k => $lb) { $e = $tr[($k === 'o15' ? '' : "$k:") . $P['id']] ?? null; if ($e) $rows[] = [$lb, $e['conf'], $fin ? market_hit($k, $hg, $ag) : null]; } ?>
+  <?php if ($rows): ?>
+  <h2>Τι είχαμε προβλέψει</h2>
+  <table class="tbl"><tr><th>Αγορά</th><th>Πιθανότητα πριν τον αγώνα</th><th>Αποτέλεσμα</th></tr>
+  <?php foreach ($rows as [$lb, $c, $hit]): ?><tr><td><?= $lb ?></td><td><?= $c ?>%</td><td><?= $hit === null ? '–' : ($hit ? '✅ Πέρασε' : '❌ Δεν πέρασε') ?></td></tr><?php endforeach; ?>
+  </table>
+  <p class="note">Όλες οι προβλέψεις καταγράφονται πριν τη σέντρα. Δες ολόκληρο το <a href="?p=results">ιστορικό</a>.</p>
+  <?php endif; ?>
+  <?php if ($upc): ?>
+  <h2>Επόμενοι αγώνες των δύο ομάδων</h2>
+  <div class="pgrid">
+  <?php foreach ($upc as $t): ?>
+    <a class="pc" href="<?= e(match_url($t)) ?>" style="display:block;color:var(--tx)"><div class="pc-h"><b><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></b><small><?= e($t['leagueName']) ?> · <?= e(gr_day($t['ts'])) ?> <?= date('d/m H:i', $t['ts']) ?></small></div>
+    <div class="pc-f"><span>Over 1.5 <b><?= $t['m']['o15']['conf'] ?>%</b></span><span>Over 2.5 <b><?= $t['m']['o25']['conf'] ?>%</b></span><span>GG <b><?= $t['m']['gg']['conf'] ?>%</b></span></div></a>
+  <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+  <p><a class="btn-tg" href="./" style="display:inline-block;color:#fff">Δες τα σημερινά προγνωστικά →</a></p>
+  <?= ad_slot(ADSENSE_SLOT_BOTTOM) ?>
 </div>
 
 <?php elseif ($page === 'art'): ?>
