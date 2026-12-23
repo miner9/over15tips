@@ -49,7 +49,7 @@ function footer(): string {
     $f = "\n";
     if (AFF_URL) $f .= "🎯 <a href=\"" . e(AFF_URL) . "\">" . e(AFF_OFFER) . "</a>\n";
     $f .= "📊 Όλη η ανάλυση: " . e(SITE_URL) . "\n";
-    $st = track_stats(load_tracked(), 30, 70);
+    $st = track_stats(load_tracked(), 30, MARKETS['o15']['def']);
     if ($st['n'] >= 10) $f .= "📈 Επιτυχία 30 ημερών: " . pct($st['w'], $st['n']) . " (" . $st['n'] . " tips) · " . e(SITE_URL) . "/results\n";
     $f .= "<i>21+ | Παίξε υπεύθυνα | Γραμμή βοήθειας 1114</i>";
     return $f;
@@ -72,12 +72,12 @@ function cmd_tips(bool $next = false): void {
     $lbl = gr_day($ts0);
     if (in_array($lbl, ['Σήμερα', 'Αύριο'], true)) $lbl .= ' ' . date('d/m', $ts0);
     $msg = "⚽ <b>OVER 1.5 — " . e($lbl) . "</b>\n";
-    $msg .= "<i>Με βάση τα τελευταία 3 παιχνίδια κάθε ομάδας</i>\n\n";
+    $msg .= "<i>Με βάση τα στατιστικά της σεζόν</i>\n\n";
     foreach ($tips as $t) {
         $icon = $t['conf'] >= 85 ? '🔥' : '✅';
         $msg .= "$icon <b>" . e($t['home']['g']) . ' – ' . e($t['away']['g']) . "</b>\n";
         $msg .= '🕒 ' . date('H:i', $t['ts']) . ' · ' . e($t['leagueName']) . "\n";
-        $msg .= "📈 {$t['conf']}% · Over σε {$t['hits']}/6 · Δίκαιη απόδ. " . number_format($t['fair'], 2) . "\n\n";
+        $msg .= "📈 {$t['conf']}% · Over στα πρόσφατα {$t['hits']}/6 · Δίκαιη απόδ. " . number_format($t['fair'], 2) . "\n\n";
     }
     $msg .= footer();
 

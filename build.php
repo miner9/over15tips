@@ -68,10 +68,10 @@ echo "$past σελίδες ολοκληρωμένων αγώνων\n";
 // ---- Εικόνες για Instagram/TikTok (το PNG το βγάζει το GitHub Action με headless Chrome)
 @mkdir("$out/share", 0755, true);
 foreach (['story', 'post'] as $f) file_put_contents("$out/share/$f.html", shell_exec('php ' . escapeshellarg(__DIR__ . '/share.php') . ' ' . $f));
-$pk = pick_day_tips($tips, 75, 7);
+$pk = pick_day_tips($tips, TG_MIN_CONF, 7);
 $dayLbl = $pk['day'] ? ['Κυριακή','Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο'][(int)date('w', strtotime($pk['day']))] . ' ' . date('d/m', strtotime($pk['day'])) : '';
 $cap = "⚽ Προγνωστικά Over 1.5 γκολ" . ($dayLbl ? " — $dayLbl" : '') . "\n\n";
-foreach ($pk['tips'] as $t) $cap .= "✅ {$t['home']['n']} – {$t['away']['n']} ({$t['conf']}%)\n";
+foreach ($pk['tips'] as $t) $cap .= "✅ {$t['home']['g']} – {$t['away']['g']} ({$t['conf']}%)\n";
 $cap .= "\n📲 Δωρεάν κάθε πρωί στο Telegram — link στο bio\n🔎 Ανάλυση: " . preg_replace('#^https?://#', '', SITE_URL) . "\n\n21+ | Παίξε υπεύθυνα\n#στοιχημα #προγνωστικα #over15 #ποδοσφαιρο #footballtips #bettingtips";
 file_put_contents("$out/share/caption.txt", $cap);
 $v = date('YmdHi');
@@ -94,5 +94,5 @@ file_put_contents("$out/robots.txt", "User-agent: *\nAllow: /\nSitemap: " . SITE
 $x = '';
 foreach ($urls as $u) $x .= '<url><loc>' . htmlspecialchars($u) . '</loc><lastmod>' . date('Y-m-d') . '</lastmod></url>';
 file_put_contents("$out/sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . $x . '</urlset>');
-file_put_contents("$out/404.html", render(['p' => 'home']));
+file_put_contents("$out/404.html", render(['p' => '404']));
 echo "OK\n";

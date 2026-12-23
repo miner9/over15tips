@@ -4,9 +4,9 @@ require_once __DIR__ . '/lib.php';
 $fmt = $argv[1] ?? ($_GET['f'] ?? 'story');
 $W = 1080; $H = $fmt === 'post' ? 1350 : 1920;
 $max = $fmt === 'post' ? 5 : 7;
-$pick = pick_day_tips(analyse(load_data()), 75, $max);
+$pick = pick_day_tips(analyse(load_data()), TG_MIN_CONF, $max);
 $tips = $pick['tips'];
-$st = track_stats(load_tracked(), 30, 70);
+$st = track_stats(load_tracked(), 30, MARKETS['o15']['def']);
 $tg = TELEGRAM_URL ? preg_replace('#^https?://#', '', TELEGRAM_URL) : '';
 $site = preg_replace('#^https?://#', '', SITE_URL);
 ?><!DOCTYPE html><html lang="el"><head><meta charset="utf-8">
