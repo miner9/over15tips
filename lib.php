@@ -320,10 +320,15 @@ function aff_btn(string $label, string $cls = 'btn-aff'): string {
     return '<a class="' . $cls . '" href="' . e(AFF_URL) . '" target="_blank" rel="sponsored noopener">' . e($label) . ' <span aria-hidden="true">→</span></a>';
 }
 
-function crest(array $t): string {
-    return $t['c']
-        ? '<img class="crest" src="' . e($t['c']) . '" alt="" loading="lazy" width="36" height="36">'
-        : '<span class="crest crest-i">' . e(initials($t['n'])) . '</span>';
+function crest(array $t): string { // αρχικά από κάτω, ώστε αν δεν φορτώσει το σήμα να μη φαίνεται σπασμένη εικόνα
+    return '<span class="crest crest-i">' . e(initials($t['n'])) . ($t['c'] ? '<img src="' . e($t['c']) . '" alt="" loading="lazy" width="36" height="36" onerror="this.remove()">' : '') . '</span>';
+}
+
+/** Τα 3 τελευταία σκορ σε μία γραμμή, από το παλιότερο στο πιο πρόσφατο. */
+function form_pips(array $S, string $mk): string {
+    $o = '';
+    foreach (array_reverse($S['games']) as $g) $o .= '<i' . (market_hit($mk, $g['gf'], $g['ga']) ? ' class="ov"' : '') . '>' . $g['gf'] . '-' . $g['ga'] . '</i>';
+    return '<span class="pips" title="Τελευταία 3 παιχνίδια">' . $o . '</span>';
 }
 
 function form_rows(array $S, string $mk = 'o15'): string {
