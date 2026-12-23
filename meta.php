@@ -22,6 +22,13 @@ if (!META_TOKEN) { echo "META_TOKEN λείπει — παράλειψη.\n"; exi
 
 // Page token (δεν λήγει όταν προέρχεται από long-lived user token) + Instagram business id
 $page = meta('GET', '/' . META_PAGE_ID, ['fields' => 'name,access_token,instagram_business_account{id,username}', 'access_token' => META_TOKEN]);
+if (empty($page['access_token'])) { // το ID στο URL της σελίδας μπορεί να διαφέρει από αυτό του API
+    $all = meta('GET', '/me/accounts', ['fields' => 'id,name,access_token,instagram_business_account{id,username}', 'access_token' => META_TOKEN])['data'] ?? [];
+    $hit = array_values(array_filter($all, fn($p) => $p['id'] === META_PAGE_ID || preg_match('/over\s*1?\.?\s*5/iu', $p['name'] ?? '')));
+    if (count($hit) === 1) $page = $hit[0];
+    else echo 'Σελίδες που βλέπει το token: ' . (implode(', ', array_map(fn($p) => $p['name'] . ' (' . $p['id'] . ')', $all)) ?: 'καμία') . "\n";
+}
+$pageId = $page['id'] ?? META_PAGE_ID;
 $pageToken = $page['access_token'] ?? '';
 $igId = $page['instagram_business_account']['id'] ?? '';
 echo "Page: " . ($page['name'] ?? '?') . " | Instagram: @" . ($page['instagram_business_account']['username'] ?? '—') . "\n";
@@ -64,9 +71,12 @@ function ig_publish(string $igId, string $token, array $params): bool {
     return !empty($p['id']);
 }
 
-if ($igId) {
+if (META_INSTAGRAM && $igId) {
     echo 'Instagram post: '  . (ig_publish($igId, $pageToken, ['image_url' => $postUrl, 'caption' => $caption]) ? 'OK' : 'ΑΠΟΤΥΧΙΑ') . "\n";
     echo 'Instagram story: ' . (ig_publish($igId, $pageToken, ['image_url' => $storyUrl, 'media_type' => 'STORIES']) ? 'OK' : 'ΑΠΟΤΥΧΙΑ') . "\n";
 }
-$fb = meta('POST', '/' . META_PAGE_ID . '/photos', ['url' => $postUrl, 'caption' => $caption, 'access_token' => $pageToken]);
+// Στο Facebook δεν υπάρχει «link στο bio» — μπαίνουν κανονικά links
+$fbCaption = str_replace(['Telegram — link στο bio', 'Ανάλυση: over15tips.com'], ['Telegram: ' . TELEGRAM_URL, 'Ανάλυση: ' . SITE_URL], $caption);
+$fb = meta('POST', '/' . $pageId . '/photos', ['url' => $postUrl, 'caption' => $fbCaption, 'access_token' => $pageToken]);
 echo 'Facebook post: ' . (!empty($fb['id']) ? 'OK' : 'ΑΠΟΤΥΧΙΑ') . "\n";
+if (empty($fb['id'])) exit(1);
