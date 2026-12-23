@@ -106,7 +106,7 @@ if ($thin): ?><meta name="robots" content="noindex, follow"><?php endif; ?>
 <meta property="og:url" content="<?= e($canon) ?>">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <?php if (ADSENSE_CLIENT): ?><meta name="google-adsense-account" content="<?= e(ADSENSE_CLIENT) ?>"><?php endif; ?>
 <script>
 /* Διαφημίσεις / Analytics φορτώνουν μόνο μετά την αποδοχή cookies */
@@ -126,7 +126,7 @@ try{if(localStorage.getItem('ck')==='1')loadTracking()}catch(e){}
   --tx:#e9eef4;--mut:#8796a8;--mut2:#5d6b7c;
   --acc:#2bd576;--acc-d:#1a9e55;--acc-bg:rgba(43,213,118,.10);
   --gold:#f4b740;--gold-bg:rgba(244,183,64,.10);--blue:#5aa9ff;--red:#ef5d5d;
-  --r:14px;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --r:14px;--mono:Manrope,system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -183,29 +183,29 @@ select{background:var(--card);color:var(--tx);border:1px solid var(--line2);bord
 .lg{display:inline-flex;align-items:center;gap:6px;color:var(--tx)}
 .lg i{width:6px;height:6px;border-radius:2px;background:var(--blue)}
 .when{font-family:var(--mono)}
-.lv{margin-left:auto;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:800;font-family:ui-monospace,Menlo,monospace;background:rgba(255,255,255,.06);color:var(--tx);white-space:nowrap}
+.lv{margin-left:auto;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:800;font-family:var(--mono);background:rgba(255,255,255,.06);color:var(--tx);white-space:nowrap}
 .lv.on{background:rgba(255,77,77,.14);color:#ff6b6b}.lv.on::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff4d4d;margin-right:6px;vertical-align:1px;animation:pl 1.2s infinite}
 .lv.win{background:var(--acc-bg);color:var(--acc)}.lv.lose{background:rgba(255,77,77,.1);color:#ff8080}
 .lv:not([hidden])+.badge{margin-left:8px}
 @keyframes pl{50%{opacity:.25}}
 .ldot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d4d;margin-right:6px;vertical-align:1px;animation:pl 1.6s infinite}
-.lvt{width:100%;border-collapse:collapse;margin:8px 0 26px;table-layout:fixed}.lvt .p{width:230px}.lvt tr.lvon .t{color:#ff6b6b;font-weight:700}h1 .ldot{width:12px;height:12px;margin-right:12px;vertical-align:6px}.lvt .h,.lvt .a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvt td{padding:11px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
-.lvt .t{color:var(--mut);font-family:ui-monospace,Menlo,monospace;width:58px}.lvt .h{text-align:right;font-weight:600}.lvt .a{font-weight:600}
-.lvt .s{text-align:center;width:96px}.lvt .s b{font-family:ui-monospace,Menlo,monospace;font-size:15px}.lvt .p{text-align:right;white-space:nowrap}
+.lvt{width:100%;border-collapse:collapse;margin:0 0 26px;table-layout:fixed}.lvt .p{width:230px}.lvt tr.lvon .t{color:#ff6b6b;font-weight:700}h1 .ldot{width:12px;height:12px;margin-right:12px;vertical-align:6px}.lvt .h,.lvt .a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lvt td{padding:11px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+.lvt .t{color:var(--mut);font-family:var(--mono);width:58px}.lvt .h{text-align:right;font-weight:600}.lvt .a{font-weight:600}
+.lvt .s{text-align:center;width:96px}.lvt .s b{font-family:var(--mono);font-size:15px}.lvt .p{text-align:right;white-space:nowrap}
 .lvt .p a{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700;background:var(--card);color:var(--mut)}
 .lvt .p a.hi{background:var(--acc-bg);color:var(--acc)}.lvt tr.lvon .s b{color:#ff6b6b}
-.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0;align-items:start}.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .pc-h{padding:14px 16px;border-bottom:1px solid var(--line)}.pc-h b{display:block;font-size:16px}.pc-h small{color:var(--mut);font-size:12.5px}
 .pc-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);color:var(--tx)}.pc-r:hover{background:rgba(255,255,255,.03)}
 .pc-r small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.pc-m{text-align:right;font-weight:700;color:var(--acc);font-size:13px;white-space:nowrap}
-.pc-f{display:flex;justify-content:space-between;padding:12px 16px;font-size:13px;color:var(--mut)}.pc-f b{color:var(--tx);font-family:ui-monospace,Menlo,monospace;font-size:15px;margin-left:4px}
+.pc-f{display:flex;justify-content:space-between;padding:12px 16px;font-size:13px;color:var(--mut)}.pc-f b{color:var(--tx);font-family:var(--mono);font-size:15px;margin-left:4px}
 .art h2{margin-top:28px}.art ul{padding-left:20px}.art li{margin:6px 0}.art p,.art li{line-height:1.7}
 .tbl{border-collapse:collapse;margin:10px 0 6px;width:100%;max-width:520px}.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;font-size:14px}.tbl th{color:var(--mut);font-size:12px;text-transform:uppercase}
 @media(max-width:700px){.pgrid{grid-template-columns:1fr}}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px 0 18px;padding-bottom:2px}.tabs a{white-space:nowrap;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:600}.tabs a.on{background:var(--acc-bg);color:var(--acc);border-color:transparent}
 .stt{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 12px}.stt th{font-size:11px;color:var(--mut2);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
 .stt td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}.stt .tm{text-align:left;font-weight:600;white-space:nowrap}.stt .tm img{vertical-align:-5px;margin-right:9px}
-.stt .ps{color:var(--mut);width:30px}.stt .pt{font-weight:800}.stt .mk{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--mut)}.stt td.mk.hi{color:var(--acc);font-weight:700}
+.stt .ps{color:var(--mut);width:30px}.stt .pt{font-weight:800}.stt .mk{font-family:var(--mono);font-size:12.5px;color:var(--mut)}.stt td.mk.hi{color:var(--acc);font-weight:700}
 .stt th.mk{color:var(--acc)}.note{font-size:13px;color:var(--mut)}
 @media(max-width:600px){.stt .x{display:none}.stt td,.stt th{padding:8px 4px;font-size:12.5px}}
 .lvh{font-size:15px;margin:22px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
@@ -308,9 +308,7 @@ select{background:var(--card);color:var(--tx);border:1px solid var(--line2);bord
 .more{color:var(--acc);font-weight:700;font-size:13px}
 @media(max-width:600px){.mhead{grid-template-areas:none;padding:16px 10px;gap:6px}.mhead .team.home,.mhead .team.away,.mhead .ring{grid-area:auto}.mhead .ring{width:84px;height:84px}.mhead .ring>div{width:70px;height:70px}.mhead .ring b{font-size:19px}.mhead .nm{font-size:14px}.mhead .crest{width:40px;height:40px}}
 .page .form ul{padding-left:0}.page .form li{margin-bottom:0;color:inherit}
-/* sticky telegram (mobile) */
-#tgbar{display:none}
-@media(max-width:600px){#tgbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:#0f2633;border-top:1px solid rgba(34,158,217,.4);font-size:13px;font-weight:700}#tgbar a{background:#229ED9;color:#fff;padding:8px 14px;border-radius:8px}body{padding-bottom:58px}}
+
 
 /* footer */
 footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;font-size:13px;color:var(--mut)}
@@ -330,6 +328,82 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
 header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent);padding-right:24px}}
 #ck button{flex:none;padding:8px 16px;border-radius:8px;border:0;background:var(--acc);color:#04140b;font:800 13px Manrope,sans-serif;cursor:pointer}
 #ck a{text-decoration:underline}
+/* ===== λίστα αγώνων ===== */
+.tm-c,.pr,.pips,.form .sc,.lvt,.rtab,.slip,.mb,.lv{font-variant-numeric:tabular-nums}
+@media(min-width:761px){.lst .filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.lst .filters .spacer{display:none}.lst .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent);mask-image:linear-gradient(90deg,#000 94%,transparent);padding-right:30px}.lst .chip{flex:none;white-space:nowrap}.pr .tl{display:none}}
+a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.hero{padding:30px 0 24px;background:none}
+.hero-in{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+.hero h1{font-size:clamp(25px,3.2vw,36px);margin:0 0 8px;max-width:none;text-wrap:balance}
+.hero p.sub{font-size:15px;max-width:60ch}
+.rate{flex:none;display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;color:var(--mut);font-size:13px;line-height:1.4}
+.rate b{font-size:44px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--acc)}
+.rate:hover u{color:var(--tx)}.rate u{text-underline-offset:3px}
+.mkts{display:none}
+.list{gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
+.list .empty{border:0}
+.card,.card.top{border:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);background:none}
+.card:last-child{border-bottom:0}
+.card summary{display:grid;grid-template-columns:92px minmax(0,1fr) 200px 20px;gap:18px;align-items:center;padding:14px 18px;cursor:pointer;list-style:none}
+.card summary::-webkit-details-marker{display:none}
+.card summary:hover,.card[open] summary{background:var(--card2)}
+.tm-c{font-size:12px;color:var(--mut);line-height:1.35}.tm-c b{display:block;font-size:17px;color:var(--tx);font-weight:700}
+.tm-c .lv{display:inline-block;margin:4px 0 0;padding:2px 7px}.tm-c .lv[hidden]{display:none}
+.duo{display:grid;gap:7px;min-width:0}
+.duo>div{display:flex;align-items:center;gap:10px;min-width:0}
+.duo .nm{font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.duo .crest{width:24px;height:24px}
+.pips{display:flex;gap:3px;margin-left:auto;flex:none}
+.pips i{width:30px;text-align:center;font:700 11.5px/20px var(--mono);border-radius:4px;background:rgba(255,255,255,.05);color:var(--mut)}
+.pips i.ov{background:var(--acc-bg);color:var(--acc)}
+.pr{display:grid;gap:6px}.pr>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut)}
+.pr b{font-size:25px;line-height:1;font-weight:800;letter-spacing:-.03em;color:var(--rc)}
+.bar{height:5px;border-radius:3px;background:var(--line2);overflow:hidden}.bar i{display:block;height:100%;width:calc(var(--p)*1%);background:var(--rc);border-radius:3px}
+.chev{width:9px;height:9px;border-right:2px solid var(--mut2);border-bottom:2px solid var(--mut2);transform:rotate(45deg);transition:transform .15s;justify-self:center;margin-top:-4px}
+.card[open] .chev{transform:rotate(225deg);margin-top:4px}
+.crest{position:relative;overflow:hidden;font-size:9px}.crest img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--card)}
+.crest-i:has(img){border-color:transparent;border-radius:0}
+.form h4{text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--mut)}
+.c-foot .more{margin-left:auto}
+.side .slip .o{background:none;padding:0;font-size:15px}
+/* αγορές στη σελίδα αγώνα */
+.mb{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden;margin:10px 0 22px}
+.mb>div{display:grid;grid-template-columns:110px minmax(0,1fr) 62px 150px;gap:16px;align-items:center;padding:15px 18px;border-bottom:1px solid var(--line)}
+.mb>div:last-child{border-bottom:0}.mb .bar{height:8px;border-radius:4px}.mb b{font-size:15px}.mb .pp{font-size:22px;font-weight:800;color:var(--rc);text-align:right;letter-spacing:-.02em}.mb small{color:var(--mut);font-size:12.5px;text-align:right;line-height:1.45}
+.mhead{padding:22px;margin:16px 0}.mhead .vs{text-align:center;color:var(--mut);font-size:13px}.mhead .vs b{display:block;font-size:28px;line-height:1.1;color:var(--tx);font-weight:800;letter-spacing:-.02em}
+.mb .sep{display:none}
+/* live */
+.lvt .lgr td{padding:20px 4px 7px;font-size:13px;font-weight:700;color:var(--mut);text-align:left}
+.lvt tr:not(.lgr):hover td{background:var(--card)}.lvh{color:var(--tx);text-transform:none;letter-spacing:0;font-size:18px}
+@media(min-width:761px){.lvt .lbl span{display:none}}
+/* footer */
+.fcols{display:grid;grid-template-columns:minmax(260px,1.6fr) repeat(3,1fr);gap:32px}
+.fcols h4{font-size:13px;color:var(--tx);margin-bottom:8px}.fcols a{display:block;padding:4px 0;color:var(--mut)}.fcols a:hover{color:var(--tx)}.rg{align-items:flex-start}
+/* κάτω μενού κινητού */
+#tabs{display:none}
+@media(max-width:980px){.hero-in{align-items:center}}
+@media(max-width:760px){
+  header nav{display:none}.hd{height:56px;justify-content:space-between}header .btn-tg{display:inline-flex;padding:7px 12px;font-size:13px}
+  .hero{padding:20px 0 16px;border-bottom:0}.hero-in{display:block}.hero h1{font-size:24px}.hero p.sub{font-size:14px}
+  .rate{display:flex;gap:10px;margin-top:12px}.rate b{font-size:26px}.rate br{display:none}
+  .mkts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px;padding:4px;border-radius:11px;background:var(--card);border:1px solid var(--line)}
+  .mkts a{text-align:center;padding:9px 4px;border-radius:8px;font-weight:700;font-size:13.5px;color:var(--mut)}.mkts a.on{background:var(--acc);color:#04140b}
+  .main{padding-top:4px}
+  .card summary{grid-template-columns:56px minmax(0,1fr) 62px;gap:10px;padding:13px 12px}.chev{display:none}
+  .tm-c{font-size:11px}.tm-c b{font-size:14px}.pr .lgn{display:none}.tm-c{white-space:nowrap}.page{padding-top:22px}.lvt .lbl{display:table-cell!important;text-align:right!important;font-size:11px!important}.duo .nm{font-size:14.5px}.duo .crest{width:20px;height:20px}
+  .pips{display:none}.pr b{font-size:21px}.pr>div:first-child{display:block;text-align:right}.pr .fo{display:block;margin-top:3px;font-size:11px;white-space:nowrap}
+  .card[open] .form{grid-template-columns:1fr 1fr}.form>div{padding:12px}.form li{grid-template-columns:36px 1fr;font-size:12.5px;gap:7px}.form .tick{display:none}
+  .c-foot{gap:8px 14px;padding:12px}.c-foot .more{margin-left:0;width:100%;padding:10px;text-align:center;border:1px solid var(--line2);border-radius:9px}
+  .mb>div{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:13px 14px}.mb .bar{grid-column:1/-1;grid-row:2}.mb small{grid-column:1/-1;text-align:left}.mb small br{display:none}.mb .sep{display:inline}
+  .mhead .vs b{font-size:22px}
+  .lvt .p{display:table-cell;width:54px}.lvt .p a{display:none}.lvt .p a:first-child{display:inline-block;margin:0;font-size:0}.lvt .p a:first-child span{font-size:12px}.lvt .s{width:52px}.lvt .t{width:44px}
+  .fcols{grid-template-columns:1fr 1fr;gap:24px}.fcols .rg{grid-column:1/-1}
+  .stt .gdc{display:none}
+  #tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(14,19,26,.97);border-top:1px solid var(--line2);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #tabs a{display:grid;justify-items:center;gap:3px;padding:4px 0;font-size:11px;font-weight:600;color:var(--mut)}#tabs a.on{color:var(--acc)}#tabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body{padding-bottom:62px}#ck{bottom:74px!important}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="<?= isset($LIST_PAGES[$page]) ? 'lst' : '' ?>">
@@ -349,22 +423,20 @@ header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-i
 
 <?php if (isset($LIST_PAGES[$page])): ?>
 <section class="hero"><div class="wrap">
-  <span class="eyebrow"><span class="dot"></span>Ενημέρωση <?= e($updated) ?></span>
-  <h1><?= e($HERO[$mk][0]) ?></h1>
-  <p class="sub">Αναλύουμε αυτόματα όλα τα παιχνίδια της σεζόν σε <?= count(LEAGUES) ?> διοργανώσεις και υπολογίζουμε την πιθανότητα κάθε αγώνα <?= e($HERO[$mk][1]) ?>.</p>
-  <div class="stats">
-    <div class="stat"><div class="v"><?= $totalUpcoming ?></div><div class="l">Αγώνες αναλύθηκαν</div></div>
-    <div class="stat"><div class="v"><?= count($tips) ?></div><div class="l">Προτάσεις <?= e($ML) ?></div></div>
-    <div class="stat"><div class="v"><?= count(array_filter($tips, fn($t) => $t['conf'] >= MARKETS[$mk]['top'])) ?></div><div class="l">Κορυφαίες (<?= MARKETS[$mk]['top'] ?>%+)</div></div>
+  <div class="hero-in">
+    <div>
+      <h1><?= e($HERO[$mk][0]) ?></h1>
+      <p class="sub">Η πιθανότητα κάθε αγώνα <?= e($HERO[$mk][1]) ?>, από όλα τα παιχνίδια της σεζόν σε <?= count(LEAGUES) ?> διοργανώσεις. Ενημερώθηκε <?= e($updated) ?>.</p>
+    </div>
+    <?php if ($stats['n'] >= 5): ?><a class="rate" href="?p=results"><b><?= pct($stats['w'], $stats['n']) ?></b><span>επιτυχία σε <?= $stats['n'] ?> προτάσεις <?= MARKETS[$mk]['def'] ?>%+<br> τις τελευταίες 30 ημέρες. <u>Ιστορικό</u></span></a><?php endif; ?>
   </div>
-  <?php if ($stats['n'] >= 5): ?><div class="trk">📊 Επιτυχία <?= e($ML) ?> τελευταίων 30 ημερών (<?= MARKETS[$mk]['def'] ?>%+): <b><?= pct($stats['w'], $stats['n']) ?></b> σε <?= $stats['n'] ?> προτάσεις · <a href="?p=results">Δες όλο το ιστορικό →</a></div>
-  <?php else: ?><div class="trk">📊 Κάθε πρόταση καταγράφεται δημόσια με το αποτέλεσμά της · <a href="?p=results">Ιστορικό →</a></div><?php endif; ?>
   <?php if (is_demo()): ?><div class="demo">DEMO δεδομένα — βάλε το API key στο config.php για πραγματικούς αγώνες.</div><?php endif; ?>
 </div></section>
 
 <div class="wrap main">
   <section>
     <?= ad_slot(ADSENSE_SLOT_TOP, 'ad-top') ?>
+    <div class="mkts"><a href="./" class="<?= $mk === 'o15' ? 'on' : '' ?>">Over 1.5</a><a href="?p=over25" class="<?= $mk === 'o25' ? 'on' : '' ?>">Over 2.5</a><a href="?p=gg" class="<?= $mk === 'gg' ? 'on' : '' ?>">Γκολ-Γκολ</a></div>
     <div class="filters">
       <div class="chips" id="days">
         <button class="chip on" data-d="all">Όλες</button>
@@ -381,30 +453,29 @@ header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-i
     <?php if (!$tips): ?><div class="empty">Δεν βρέθηκαν αγώνες αυτή τη στιγμή. Δοκίμασε ξανά αργότερα.</div><?php endif; ?>
     <?php foreach ($tips as $i => $t): [$tc, $tl] = tier($t['conf'], $mk);
       $rc = $tc === 'top' ? 'var(--gold)' : ($tc === 'strong' ? 'var(--acc)' : 'var(--blue)'); ?>
-      <article class="card <?= $tc === 'top' ? 'top' : '' ?>" data-d="<?= date('Y-m-d', $t['ts']) ?>" data-l="<?= e($t['league']) ?>" data-c="<?= $t['conf'] ?>">
-        <div class="c-top">
-          <span class="lg"><i></i><?= e($t['leagueName']) ?></span>
-          <span class="when"><?= e(gr_day($t['ts'])) ?> · <?= date('H:i', $t['ts']) ?></span>
-          <?= live_badge($t, $mk) ?>
-          <span class="badge <?= $tc ?>"><?= e($tl) ?></span>
-        </div>
-        <div class="c-body">
-          <div class="team home"><?= crest($t['home']) ?><div><div class="nm"><?= e($t['home']['g']) ?></div><div class="hint">Γηπεδούχος</div></div></div>
-          <div class="ring" style="--p:<?= $t['conf'] ?>;--rc:<?= $rc ?>"><div><span><b><?= $t['conf'] ?>%</b><small><?= e(MARKETS[$mk]['short']) ?></small></span></div></div>
-          <div class="team away"><?= crest($t['away']) ?><div><div class="nm"><?= e($t['away']['g']) ?></div><div class="hint">Φιλοξενούμενος</div></div></div>
-        </div>
+      <details class="card" data-d="<?= date('Y-m-d', $t['ts']) ?>" data-l="<?= e($t['league']) ?>" data-c="<?= $t['conf'] ?>" style="--p:<?= $t['conf'] ?>;--rc:<?= $rc ?>">
+        <summary>
+          <div class="tm-c"><b><?= date('H:i', $t['ts']) ?></b><?= e(gr_day($t['ts'])) ?><?= live_badge($t, $mk) ?></div>
+          <div class="duo">
+            <div><?= crest($t['home']) ?><span class="nm"><?= e($t['home']['g']) ?></span><?= form_pips($t['H'], $mk) ?></div>
+            <div><?= crest($t['away']) ?><span class="nm"><?= e($t['away']['g']) ?></span><?= form_pips($t['A'], $mk) ?></div>
+          </div>
+          <div class="pr"><div><b><?= $t['conf'] ?>%</b><span class="fo"><span class="lgn"><?= e($t['leagueName']) ?></span><span class="tl"><?= e($tl === 'Κορυφαία επιλογή' ? 'Κορυφαία' : $tl) ?></span></span></div><div class="bar"><i></i></div></div>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
         <div class="form">
-          <div><h4>Τελευταία 3 · <?= e($t['home']['g']) ?> <span><?= $t['m'][$mk]['H'] ?>/3</span></h4><ul><?= form_rows($t['H'], $mk) ?></ul></div>
-          <div><h4>Τελευταία 3 · <?= e($t['away']['g']) ?> <span><?= $t['m'][$mk]['A'] ?>/3</span></h4><ul><?= form_rows($t['A'], $mk) ?></ul></div>
+          <div><h4><?= e($t['home']['g']) ?> <span><?= $t['m'][$mk]['H'] ?>/3</span></h4><ul><?= form_rows($t['H'], $mk) ?></ul></div>
+          <div><h4><?= e($t['away']['g']) ?> <span><?= $t['m'][$mk]['A'] ?>/3</span></h4><ul><?= form_rows($t['A'], $mk) ?></ul></div>
         </div>
         <div class="c-foot">
+          <span><?= e($t['leagueName']) ?></span>
           <span>Στα πρόσφατα <b><?= $t['hits'] ?>/6</b></span>
           <span>Αναμ. γκολ <b><?= number_format($t['xg'], 2) ?></b></span>
           <span>Δίκαιη απόδοση <b><?= number_format($t['fair'], 2) ?></b></span>
           <a class="more" href="<?= e(match_url($t)) ?>">Πλήρης ανάλυση →</a>
           <?= aff_btn(AFF_OFFER) ?>
         </div>
-      </article>
+      </details>
       <?php if (($i + 1) % ADS_EVERY_N_CARDS === 0): ?><?= ad_slot(ADSENSE_SLOT_INFEED, 'feed') ?><?php endif; ?>
     <?php endforeach; ?>
     </div>
@@ -414,10 +485,10 @@ header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-i
   <aside class="side">
     <?php if (count($top3) >= 2): $prod = array_product(array_column($top3, 'fair')); ?>
     <div class="box">
-      <h3>⚡ Κουπόνι ημέρας</h3>
+      <h3>Κουπόνι ημέρας</h3>
       <p class="s">Οι υψηλότερες επιλογές <?= e($ML) ?> · <?= e(gr_day(strtotime($coupon['day']))) ?></p>
       <ul class="slip"><?php foreach ($top3 as $t): ?>
-        <li><div><div class="t"><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></div><div class="m"><?= e(gr_day($t['ts'])) ?> <?= date('H:i', $t['ts']) ?> · <?= $t['conf'] ?>%</div></div><span class="o"><?= e($ML) ?></span></li>
+        <li><div><div class="t"><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></div><div class="m"><?= e(gr_day($t['ts'])) ?> <?= date('H:i', $t['ts']) ?></div></div><span class="o"><?= $t['conf'] ?>%</span></li>
       <?php endforeach; ?></ul>
       <div class="slip-tot"><span>Συνδυαστική πιθανότητα</span><span><?= round(100 / $prod) ?>%</span></div>
       <?= aff_btn('Παίξε το κουπόνι') ?>
@@ -458,29 +529,24 @@ header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-i
   <p style="color:var(--mut)"><?= e($t['home']['n']) ?> – <?= e($t['away']['n']) ?> · <?= e($t['leagueName']) ?> · <?= ['Κυριακή','Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο'][(int)date('w', $t['ts'])] ?> <?= date('d/m/Y H:i', $t['ts']) ?> (ώρα Ελλάδας) <?= live_badge($t, 'o15') ?></p>
   <div class="mhead">
     <div class="team home"><?= crest($t['home']) ?><div class="nm"><?= e($hn) ?></div><div class="hint">Γηπεδούχος<?php $ps = team_pos($data, $t['league'], $t['home']['id']); if ($ps): ?> · <a href="<?= e(table_url($t['league'])) ?>"><?= $ps ?>η θέση</a><?php endif; ?></div></div>
-    <div class="ring" style="--p:<?= $t['conf'] ?>;--rc:<?= $rc ?>"><div><span><b><?= $t['conf'] ?>%</b><small>OVER 1.5</small></span></div></div>
+    <div class="vs"><b><?= date('H:i', $t['ts']) ?></b><?= e(gr_day($t['ts'])) ?></div>
     <div class="team away"><?= crest($t['away']) ?><div class="nm"><?= e($an) ?></div><div class="hint">Φιλοξενούμενος<?php $ps = team_pos($data, $t['league'], $t['away']['id']); if ($ps): ?> · <a href="<?= e(table_url($t['league'])) ?>"><?= $ps ?>η θέση</a><?php endif; ?></div></div>
   </div>
-  <div class="kv">
-    <div class="stat"><div class="v"><?= $t['hits'] ?>/6</div><div class="l">Over 1.5 στα πρόσφατα</div></div>
-    <div class="stat"><div class="v"><?= number_format($t['xg'], 2) ?></div><div class="l">Αναμενόμενα γκολ</div></div>
-    <div class="stat"><div class="v"><?= number_format($t['fair'], 2) ?></div><div class="l">Δίκαιη απόδοση</div></div>
-    <div class="stat"><div class="v" style="font-size:16px"><?= e($tl) ?></div><div class="l">Κατηγορία</div></div>
-  </div>
-  <h2>Όλες οι αγορές</h2>
-  <div style="overflow-x:auto"><table class="rtab"><tr><th>Αγορά</th><th>Πιθανότητα</th><th>Στα πρόσφατα</th><th>Δίκαιη απόδοση</th></tr>
-  <?php foreach (MARKETS as $k => $info): $x = $t['m'][$k]; ?>
-    <tr><td><b><?= e($info['label']) ?></b></td><td class="sc" style="color:<?= $x['conf'] >= $info['strong'] ? 'var(--acc)' : ($x['conf'] >= $info['min'] ? 'var(--tx)' : 'var(--mut)') ?>"><?= $x['conf'] ?>%</td><td><?= $x['hits'] ?>/6</td><td class="sc"><?= number_format($x['fair'], 2) ?></td></tr>
-  <?php endforeach; ?></table></div>
+  <h2>Πιθανότητες</h2>
+  <div class="mb">
+  <?php foreach (MARKETS as $k => $info): $x = $t['m'][$k]; $xt = tier($x['conf'], $k)[0]; ?>
+    <div style="--p:<?= $x['conf'] ?>;--rc:<?= $x['conf'] < $info['min'] ? 'var(--mut)' : ['top' => 'var(--gold)', 'strong' => 'var(--acc)', 'good' => 'var(--blue)'][$xt] ?>"><b><?= e($info['label']) ?></b><div class="bar"><i></i></div><span class="pp"><?= $x['conf'] ?>%</span><small>Δίκαιη απόδοση <?= number_format($x['fair'], 2) ?><br><span class="sep"> · </span><?= $x['hits'] ?>/6 στα πρόσφατα</small></div>
+  <?php endforeach; ?></div>
   <?= ad_slot(ADSENSE_SLOT_TOP, 'ad-top') ?>
   <h2>Ανάλυση</h2>
   <p>Η <b><?= e($hn) ?></b> είδε 2+ γκολ σε <?= $H['hits'] ?> από τα τελευταία 3 παιχνίδια πρωταθλήματος, με μέσο όρο <?= number_format($H['avgTot'], 1) ?> γκολ ανά αγώνα (<?= number_format($H['avgFor'], 1) ?> υπέρ, <?= number_format($H['avgAg'], 1) ?> κατά).
   Η <b><?= e($an) ?></b> είδε Over 1.5 σε <?= $A['hits'] ?> από τα 3, με μέσο όρο <?= number_format($A['avgTot'], 1) ?> γκολ (<?= number_format($A['avgFor'], 1) ?> υπέρ, <?= number_format($A['avgAg'], 1) ?> κατά).</p>
   <p>Σε όλη τη σεζόν, η <?= e($hn) ?> βάζει <?= number_format($H['s']['avgFor'], 1) ?> και δέχεται <?= number_format($H['s']['avgAg'], 1) ?> γκολ ανά αγώνα (<?= $H['s']['n'] ?> αγώνες). Η <?= e($an) ?> βάζει <?= number_format($A['s']['avgFor'], 1) ?> και δέχεται <?= number_format($A['s']['avgAg'], 1) ?> (<?= $A['s']['n'] ?> αγώνες).</p>
   <p>Συνδυάζοντας την επίθεση κάθε ομάδας στη σεζόν με την άμυνα του αντιπάλου, τα αναμενόμενα γκολ του αγώνα βγαίνουν <b><?= number_format($t['xg'], 2) ?></b>. Η τελική μας εκτίμηση για <b>Over 1.5 γκολ είναι <?= $t['conf'] ?>%</b>, που αντιστοιχεί σε δίκαιη απόδοση <?= number_format($t['fair'], 2) ?>. Αν η απόδοση που βρίσκεις είναι μεγαλύτερη, το στοίχημα έχει αξία σύμφωνα με το μοντέλο.</p>
+  <h2>Τελευταία 3 παιχνίδια</h2>
   <div class="form" style="border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:18px 0">
-    <div><h4>Τελευταία 3 · <?= e($hn) ?> <span><?= $H['hits'] ?>/3</span></h4><ul><?= form_rows($H) ?></ul></div>
-    <div><h4>Τελευταία 3 · <?= e($an) ?> <span><?= $A['hits'] ?>/3</span></h4><ul><?= form_rows($A) ?></ul></div>
+    <div><h4><?= e($hn) ?> <span><?= $H['hits'] ?>/3</span></h4><ul><?= form_rows($H) ?></ul></div>
+    <div><h4><?= e($an) ?> <span><?= $A['hits'] ?>/3</span></h4><ul><?= form_rows($A) ?></ul></div>
   </div>
   <?php if (TELEGRAM_URL): ?><div class="cta-tg"><div><b>Θες τα tips κάθε πρωί στο κινητό;</b><p>Δωρεάν κανάλι Telegram με τις ισχυρότερες επιλογές και τα αποτελέσματα.</p></div><a class="btn-tg" href="<?= e(TELEGRAM_URL) ?>" target="_blank" rel="noopener">Μπες στο κανάλι</a></div><?php endif; ?>
   <?php if (AFF_URL): ?><p><?= aff_btn(AFF_OFFER) ?></p><?php endif; ?>
@@ -582,14 +648,14 @@ header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-i
   <?= ad_slot(ADSENSE_SLOT_TOP, 'ad-top') ?>
   <?php if (!$rows): ?><div class="empty">Η βαθμολογία δεν είναι διαθέσιμη αυτή τη στιγμή.</div><?php else: ?>
   <div style="overflow-x:auto"><table class="stt">
-    <thead><tr><th>#</th><th class="tm">Ομάδα</th><th>Αγ</th><th class="x">Ν</th><th class="x">Ι</th><th class="x">Η</th><th class="x">Γκολ</th><th>Δ</th><th>Β</th><th class="mk">O1.5</th><th class="mk">O2.5</th><th class="mk">GG</th></tr></thead>
+    <thead><tr><th>#</th><th class="tm">Ομάδα</th><th>Αγ</th><th class="x">Ν</th><th class="x">Ι</th><th class="x">Η</th><th class="x">Γκολ</th><th class="gdc">Δ</th><th>Β</th><th class="mk">O1.5</th><th class="mk">O2.5</th><th class="mk">GG</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): $pc = team_season_pct($ms, $r['id']); ?>
       <tr>
         <td class="ps"><?= $r['p'] ?></td>
         <td class="tm"><?php if ($r['c']): ?><img src="<?= e($r['c']) ?>" alt="" width="20" height="20" loading="lazy"><?php endif; ?><?= e(gr_team($r['n'])) ?></td>
         <td><?= $r['pg'] ?></td><td class="x"><?= $r['w'] ?></td><td class="x"><?= $r['d'] ?></td><td class="x"><?= $r['l'] ?></td>
-        <td class="x"><?= $r['gf'] ?>:<?= $r['ga'] ?></td><td><?= $r['gd'] > 0 ? '+' : '' ?><?= $r['gd'] ?></td><td class="pt"><?= $r['pts'] ?></td>
+        <td class="x"><?= $r['gf'] ?>:<?= $r['ga'] ?></td><td class="gdc"><?= $r['gd'] > 0 ? '+' : '' ?><?= $r['gd'] ?></td><td class="pt"><?= $r['pts'] ?></td>
         <?php foreach (['o15' => 75, 'o25' => 55, 'gg' => 55] as $k => $hi): $v = $pc[$k]; ?><td class="mk<?= $v !== null && $v >= $hi ? ' hi' : '' ?>"><?= $v === null ? '–' : $v . '%' ?></td><?php endforeach; ?>
       </tr>
     <?php endforeach; ?>
@@ -613,16 +679,17 @@ header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-i
   <p>Ζωντανά σκορ για τα <?= count(LEAGUES) ?> πρωταθλήματα που αναλύουμε, μαζί με τις πιθανότητές μας για κάθε αγώνα. Ανανεώνεται αυτόματα κάθε λεπτό, με μικρή καθυστέρηση.</p>
   <?= ad_slot(ADSENSE_SLOT_TOP, 'ad-top') ?>
   <?php if (!$days): ?><div class="empty">Δεν υπάρχουν προγραμματισμένοι αγώνες τις επόμενες ημέρες.</div><?php endif; ?>
-  <?php foreach ($days as $day => $ms): usort($ms, fn($a, $b) => $a['ts'] <=> $b['ts'] ?: strcmp($a['lg'], $b['lg'])); ?>
+  <?php foreach ($days as $day => $ms): $ord = array_flip(array_keys(LEAGUES)); usort($ms, fn($a, $b) => $ord[$a['lg']] <=> $ord[$b['lg']] ?: $a['ts'] <=> $b['ts']); $lgPrev = null; ?>
   <h2 class="lvh"><?php $gl = gr_day(strtotime($day)); ?><?= e($gl) ?><?= in_array($gl, ['Σήμερα', 'Αύριο'], true) ? ' ' . date('d/m', strtotime($day)) : '' ?></h2>
-  <div style="overflow-x:auto"><table class="lvt">
+  <div style="overflow-x:auto"><table class="lvt"><colgroup><col class="t"><col><col class="s"><col><col class="p"></colgroup>
   <?php foreach ($ms as $m): $live = in_array($m['status'], ['IN_PLAY', 'PAUSED'], true); $t = $byId[$m['id']] ?? null; ?>
+    <?php if ($m['lg'] !== $lgPrev): $lgPrev = $m['lg']; ?><tr class="lgr"><td colspan="4"><?= e(LEAGUES[$m['lg']] ?? $m['lg']) ?></td><td class="lbl"><span>Over 1.5</span></td></tr><?php endif; ?>
     <tr data-id="<?= (int)$m['id'] ?>" data-ts="<?= $m['ts'] ?>" class="<?= $live ? 'lvon' : '' ?>">
       <td class="t"><?= $m['status'] === 'FINISHED' ? 'Τελ.' : ($m['status'] === 'PAUSED' ? 'Ημ.' : ($live ? 'LIVE' : date('H:i', $m['ts']))) ?></td>
       <td class="h"><?= e(gr_team($m['h']['n'])) ?></td>
-      <td class="s"><b><?= $m['hg'] !== null && $m['status'] !== 'TIMED' && $m['status'] !== 'SCHEDULED' ? $m['hg'] . ' - ' . $m['ag'] : '–' ?></b><div style="font-size:11px;color:var(--mut2)"><?= e(LEAGUES[$m['lg']] ?? $m['lg']) ?></div></td>
+      <td class="s"><b><?= $m['hg'] !== null && $m['status'] !== 'TIMED' && $m['status'] !== 'SCHEDULED' ? $m['hg'] . ' - ' . $m['ag'] : '–' ?></b></td>
       <td class="a"><?= e(gr_team($m['a']['n'])) ?></td>
-      <td class="p"><?php if ($t): foreach (['o15' => 'O1.5', 'o25' => 'O2.5', 'gg' => 'GG'] as $k => $lb): $c = $t['m'][$k]['conf']; ?><a href="<?= e(match_url($t)) ?>" class="<?= $c >= MARKETS[$k]['strong'] ? 'hi' : '' ?>"><?= $lb ?> <?= $c ?>%</a><?php endforeach; endif; ?></td>
+      <td class="p"><?php if ($t): foreach (['o15' => 'O1.5', 'o25' => 'O2.5', 'gg' => 'GG'] as $k => $lb): $c = $t['m'][$k]['conf']; ?><a href="<?= e(match_url($t)) ?>" class="<?= $c >= MARKETS[$k]['strong'] ? 'hi' : '' ?>"><?= $lb ?> <span><?= $c ?>%</span></a><?php endforeach; endif; ?></td>
     </tr>
   <?php endforeach; ?></table></div>
   <?php endforeach; ?>
@@ -706,14 +773,22 @@ header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-i
 <?php endif; ?>
 
 <footer><div class="wrap">
-  <div class="ft">
+  <div class="fcols">
     <div class="rg"><span class="r18">21+</span><span>Παίξε υπεύθυνα. Το στοίχημα ενέχει κίνδυνο εθισμού και απώλειας περιουσίας. Γραμμή βοήθειας: 1114.</span></div>
-    <nav><a href="?p=paroli">Παρολί ημέρας</a><a href="?p=live">Live score</a><a href="<?= e(article_url('odigos/over-15')) ?>">Τι είναι το Over 1.5</a><a href="<?= e(article_url('odigos/gkol-gkol')) ?>">Τι είναι το Γκολ-Γκολ</a><a href="<?= e(article_url('odigos/paroli')) ?>">Τι είναι το παρολί</a><a href="<?= e(article_url('sxetika')) ?>">Σχετικά</a><a href="<?= e(article_url('diafaneia')) ?>">Διαφάνεια</a><a href="?p=over25">Over 2.5</a><a href="?p=gg">Γκολ-Γκολ</a><a href="?p=results">Ιστορικό</a><a href="?p=method">Μεθοδολογία</a><a href="?p=terms">Όροι & Υπεύθυνο Παιχνίδι</a><a href="?p=privacy">Απόρρητο</a><a href="#" id="ckset">Ρυθμίσεις cookies</a></nav>
+    <div><h4>Προγνωστικά</h4><a href="./">Over 1.5</a><a href="?p=over25">Over 2.5</a><a href="?p=gg">Γκολ-Γκολ</a><a href="?p=paroli">Παρολί ημέρας</a><a href="?p=live">Live score</a><a href="?p=results">Ιστορικό</a></div>
+    <div><h4>Οδηγοί</h4><a href="<?= e(article_url('odigos/over-15')) ?>">Τι είναι το Over 1.5</a><a href="<?= e(article_url('odigos/over-25')) ?>">Τι είναι το Over 2.5</a><a href="<?= e(article_url('odigos/gkol-gkol')) ?>">Τι είναι το Γκολ-Γκολ</a><a href="<?= e(article_url('odigos/paroli')) ?>">Τι είναι το παρολί</a><a href="?p=method">Μεθοδολογία</a></div>
+    <div><h4>Το site</h4><a href="<?= e(article_url('sxetika')) ?>">Σχετικά</a><a href="<?= e(article_url('diafaneia')) ?>">Διαφάνεια</a><a href="?p=terms">Όροι & Υπεύθυνο Παιχνίδι</a><a href="?p=privacy">Απόρρητο</a><a href="#" id="ckset">Ρυθμίσεις cookies</a></div>
   </div>
   <p class="legal">© <?= date('Y') ?> <?= e(SITE_NAME) ?> · Τα προγνωστικά είναι στατιστικές εκτιμήσεις, όχι εγγυήσεις. Δεδομένα: football-data.org<?= AFF_URL ? ' · Ορισμένοι σύνδεσμοι είναι διαφημιστικοί.' : '' ?></p>
 </div></footer>
 
-<?php if (TELEGRAM_URL): ?><div id="tgbar"><span>📲 Δωρεάν tips κάθε πρωί</span><a href="<?= e(TELEGRAM_URL) ?>" target="_blank" rel="noopener">Telegram</a></div><?php endif; ?>
+<nav id="tabs" aria-label="Κύριο μενού">
+  <a href="./" class="<?= isset($LIST_PAGES[$page]) || $page === 'match' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><path d="M4 19V11M10 19V5M16 19v-6M21 19H3"/></svg>Tips</a>
+  <a href="?p=paroli" class="<?= $page === 'paroli' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Παρολί</a>
+  <a href="?p=live" class="<?= $page === 'live' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.500 4.500a10.600 10.600 0 0 0 0 15M19.500 4.500a10.600 10.600 0 0 1 0 15"/></svg>Live</a>
+  <a href="<?= e(table_url(array_key_first(LEAGUES))) ?>" class="<?= $page === 'table' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Βαθμολογίες</a>
+  <a href="?p=results" class="<?= $page === 'results' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Ιστορικό</a>
+</nav>
 <div id="ck"><span>Θέλουμε να χρησιμοποιήσουμε cookies της Google για διαφημίσεις. Φορτώνουν μόνο αν τα αποδεχτείς. <a href="?p=privacy">Περισσότερα</a></span><span class="ckb"><button id="ckno">Απόρριψη</button><button id="ckok">Αποδοχή</button></span></div>
 
 <script>
