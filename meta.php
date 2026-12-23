@@ -35,7 +35,7 @@ if (($argv[1] ?? '') === 'check') {
 }
 
 // Μόνο αν υπάρχουν tips για σήμερα
-$pk = pick_day_tips(analyse(load_data()), 75, 7);
+$pk = pick_day_tips(analyse(load_data()), TG_MIN_CONF, 7);
 if ($pk['day'] !== date('Y-m-d')) { echo "Δεν υπάρχουν tips για σήμερα — καμία δημοσίευση.\n"; exit(0); }
 
 $caption = is_file(__DIR__ . '/dist/share/caption.txt') ? file_get_contents(__DIR__ . '/dist/share/caption.txt') : 'Προγνωστικά Over 1.5 — ' . SITE_URL;

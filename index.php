@@ -3,7 +3,7 @@ require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/articles.php';
 
 $page = $_GET['p'] ?? 'home';
-if (!in_array($page, ['home', 'over25', 'gg', 'method', 'privacy', 'terms', 'match', 'results', 'live', 'table', 'art', 'paroli', 'past'], true)) $page = 'home';
+if (!in_array($page, ['home', 'over25', 'gg', 'method', 'privacy', 'terms', 'match', 'results', 'live', 'table', 'art', 'paroli', 'past', '404'], true)) $page = 'home';
 $ART = $page === 'art' ? (ARTICLES[$_GET['a'] ?? ''] ?? null) : null;
 if ($page === 'art' && !$ART) $page = 'home';
 if ($ART) $ART = array_map(fn($x) => str_replace('{SITE}', SITE_NAME, $x), $ART);
@@ -14,8 +14,10 @@ $mk = $LIST_PAGES[$page] ?? 'o15';
 $ML = MARKETS[$mk]['label'];
 $data = load_data();
 $tips = isset($LIST_PAGES[$page]) ? analyse($data, $mk, null, true) : ($page === 'match' ? analyse($data, 'all', null, true) : []);
-$top3 = array_slice(array_values(array_filter($tips, fn($t) => $t['ts'] > time())), 0, 3);
-$stats = track_stats(load_tracked(), 30, $mk === 'o15' ? 70 : 55, $mk);
+// Κουπόνι ημέρας: μόνο αγώνες της ίδιας (πιο κοντινής) ημέρας
+$coupon = pick_day_tips(array_filter($tips, fn($t) => $t['ts'] > time()), MARKETS[$mk]['def'], 3);
+$top3 = $coupon['tips'];
+$stats = track_stats(load_tracked(), 30, MARKETS[$mk]['def'], $mk);
 $M = null;
 if ($page === 'match') {
     foreach ($tips as $t) if ((string)$t['id'] === (string)($_GET['id'] ?? '')) $M = $t;
@@ -33,7 +35,7 @@ $__now = gmdate('Y-m-d\TH:i:s\Z'); $__until = gmdate('Y-m-d\TH:i:s\Z', time() + 
 foreach ($data['leagues'] as $ms) foreach ($ms as $m) if (in_array($m['status'], ['SCHEDULED', 'TIMED']) && $m['utc'] >= $__now && $m['utc'] <= $__until) $totalUpcoming++;
 
 $titles = [
-    'home'    => 'Over 1.5 Προγνωστικά Σήμερα — Στατιστικά Τελευταίων 3 Αγώνων | ' . SITE_NAME,
+    'home'    => 'Over 1.5 Προγνωστικά Σήμερα — Πιθανότητες & Στατιστικά | ' . SITE_NAME,
     'method'  => 'Πώς βγαίνουν τα προγνωστικά Over 1.5 | ' . SITE_NAME,
     'privacy' => 'Πολιτική Απορρήτου & Cookies | ' . SITE_NAME,
     'terms'   => 'Όροι Χρήσης & Υπεύθυνο Παιχνίδι | ' . SITE_NAME,
@@ -43,20 +45,28 @@ $titles = [
     'table'   => 'Βαθμολογία ' . (LEAGUES[$TL] ?? '') . ' ' . season_label() . ' — Over 1.5, Over 2.5 & GG ανά ομάδα | ' . SITE_NAME,
     'paroli'  => 'Παρολί Ημέρας — Τι να παίξω σήμερα (Over 1.5, Over 2.5, GG) | ' . SITE_NAME,
     'art'     => $ART ? (str_contains($ART[0], SITE_NAME) ? $ART[0] : $ART[0] . ' | ' . SITE_NAME) : '',
+    '404'     => 'Η σελίδα δεν βρέθηκε | ' . SITE_NAME,
     'live'    => 'Live Score Σήμερα — Ζωντανά Αποτελέσματα & Προγνωστικά | ' . SITE_NAME,
 ];
 $HERO = [
-    'o15' => ['Over 1.5 γκολ — τα πιο σίγουρα παιχνίδια της αγωνιστικής', 'για 2+ γκολ'],
+    'o15' => ['Over 1.5 γκολ — οι πιο πιθανοί αγώνες της αγωνιστικής', 'για 2+ γκολ'],
     'o25' => ['Over 2.5 γκολ — οι αγώνες με τα περισσότερα γκολ', 'για 3+ γκολ'],
     'gg'  => ['Γκολ-Γκολ — σκοράρουν και οι δύο ομάδες', 'για γκολ και από τις δύο ομάδες'],
 ];
-$desc = $page === 'over25' ? 'Δωρεάν προγνωστικά Over 2.5 γκολ για σήμερα και αύριο, με βάση τα τελευταία 3 παιχνίδια κάθε ομάδας σε ' . count(LEAGUES) . ' ευρωπαϊκές διοργανώσεις.'
+$descs = [
+    'results' => 'Όλες οι προτάσεις μας για Over 1.5, Over 2.5 και Γκολ-Γκολ με το αποτέλεσμά τους: πόσες πέτυχαν, πόσες όχι και τι πιθανότητα είχαμε δώσει.',
+    'method'  => 'Πώς υπολογίζουμε τις πιθανότητες για Over 1.5, Over 2.5 και Γκολ-Γκολ: επίθεση, άμυνα, αναμενόμενα γκολ και μοντέλο Poisson.',
+    'privacy' => 'Πολιτική απορρήτου και cookies του ' . SITE_NAME . ': τι δεδομένα χρησιμοποιούνται, από ποιους και πώς αλλάζεις την επιλογή σου.',
+    'terms'   => 'Όροι χρήσης του ' . SITE_NAME . ' και πληροφορίες για υπεύθυνο παιχνίδι. 21+, γραμμή βοήθειας 1114.',
+    '404'     => 'Η σελίδα που ζήτησες δεν υπάρχει.',
+];
+$desc = isset($descs[$page]) ? $descs[$page] : ($page === 'over25' ? 'Δωρεάν προγνωστικά Over 2.5 γκολ για σήμερα και τις επόμενες ημέρες, με βάση τα στατιστικά της σεζόν σε ' . count(LEAGUES) . ' ευρωπαϊκές διοργανώσεις.'
      : ($page === 'art' ? $ART[1]
      : ($page === 'paroli' ? 'Το παρολί ημέρας: διπλό και τριπλό Over 1.5, παρολί Over 2.5 και Γκολ-Γκολ, με συνδυαστική πιθανότητα και δίκαιη απόδοση. Δωρεάν, κάθε μέρα.'
      : ($page === 'table' ? 'Βαθμολογία ' . LEAGUES[$TL] . ' ' . season_label() . ': θέσεις, βαθμοί, γκολ και ποσοστό Over 1.5, Over 2.5 και Γκολ-Γκολ για κάθε ομάδα της σεζόν.'
      : ($page === 'live' ? 'Live score για Premier League, La Liga, Serie A, Bundesliga, Ligue 1 και άλλα, μαζί με τα προγνωστικά Over 1.5, Over 2.5 και Γκολ-Γκολ για κάθε αγώνα.'
-     : ($page === 'gg' ? 'Δωρεάν προγνωστικά Γκολ-Γκολ (GG) για σήμερα και αύριο, με βάση τα τελευταία 3 παιχνίδια κάθε ομάδας σε ' . count(LEAGUES) . ' ευρωπαϊκές διοργανώσεις.'
-     : 'Δωρεάν προγνωστικά Over 1.5 γκολ για σήμερα και αύριο. Ανάλυση των τελευταίων 3 αγώνων κάθε ομάδας σε Premier League, Serie A, La Liga, Bundesliga και άλλα.')))));
+     : ($page === 'gg' ? 'Δωρεάν προγνωστικά Γκολ-Γκολ (GG) για σήμερα και τις επόμενες ημέρες, με βάση τα στατιστικά της σεζόν σε ' . count(LEAGUES) . ' ευρωπαϊκές διοργανώσεις.'
+     : 'Δωρεάν προγνωστικά Over 1.5 γκολ για σήμερα και αύριο. Ανάλυση όλων των αγώνων της σεζόν σε Premier League, Serie A, La Liga, Bundesliga και άλλα.'))))));
 $canon = SITE_URL . ($page === 'home' ? '/' : ($page === 'table' ? '/vathmologia/' . slugify(LEAGUES[$TL]) : ($page === 'art' ? '/' . $_GET['a'] : '/' . $page)));
 if ($P) {
     $pn = gr_team($P['h']['n']) . ' – ' . gr_team($P['a']['n']);
@@ -69,7 +79,7 @@ if ($M) {
     $mn = $M['home']['g'] . ' – ' . $M['away']['g'];
     $mnL = $M['home']['n'] . ' – ' . $M['away']['n'];
     $titles['match'] = $mn . ' Προγνωστικά (' . date('d/m', $M['ts']) . ') Over 1.5, Over 2.5, GG | ' . SITE_NAME;
-    $desc = $mn . ' (' . $mnL . ') ' . date('d/m/Y', $M['ts']) . ', ' . $M['leagueName'] . ': Over 1.5 ' . $M['m']['o15']['conf'] . '%, Over 2.5 ' . $M['m']['o25']['conf'] . '%, Γκολ-Γκολ ' . $M['m']['gg']['conf'] . '%. Ανάλυση των τελευταίων 3 αγώνων.';
+    $desc = $mn . ' (' . $mnL . ') ' . date('d/m/Y', $M['ts']) . ', ' . $M['leagueName'] . ': Over 1.5 ' . $M['m']['o15']['conf'] . '%, Over 2.5 ' . $M['m']['o25']['conf'] . '%, Γκολ-Γκολ ' . $M['m']['gg']['conf'] . '%. Στατιστικά σεζόν και τελευταίοι αγώνες.';
     $canon = SITE_URL . '/agonas/' . match_slug($M);
 }
 
@@ -80,7 +90,12 @@ if ($M) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($titles[$page]) ?></title>
 <meta name="description" content="<?= e($desc) ?>">
-<link rel="canonical" href="<?= e($canon) ?>">
+<?php // Σελίδες χωρίς δικό τους περιεχόμενο (404, αποτελέσματα χωρίς πρόβλεψη) δεν χρειάζονται ευρετηρίαση
+$thin = $page === '404';
+if ($page === 'past') { $trk = load_tracked(); $thin = !array_filter(['', 'o25:', 'gg:'], fn($k) => isset($trk[$k . $P['id']])); }
+if ($thin): ?><meta name="robots" content="noindex, follow"><?php endif; ?>
+<?php if ($page !== '404'): ?><link rel="canonical" href="<?= e($canon) ?>"><?php endif; ?>
+<meta property="og:site_name" content="<?= e(SITE_NAME) ?>"><meta property="og:locale" content="el_GR">
 <meta property="og:description" content="<?= e($desc) ?>">
 <meta property="og:title" content="<?= e($titles[$page]) ?>">
 <meta property="og:type" content="website">
@@ -92,8 +107,19 @@ if ($M) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<?php if (ADSENSE_CLIENT): ?><meta name="google-adsense-account" content="<?= e(ADSENSE_CLIENT) ?>"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?= e(ADSENSE_CLIENT) ?>" crossorigin="anonymous"></script><?php endif; ?>
-<?php if (GA_ID): ?><script async src="https://www.googletagmanager.com/gtag/js?id=<?= e(GA_ID) ?>"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<?= e(GA_ID) ?>');</script><?php endif; ?>
+<?php if (ADSENSE_CLIENT): ?><meta name="google-adsense-account" content="<?= e(ADSENSE_CLIENT) ?>"><?php endif; ?>
+<script>
+/* Διαφημίσεις / Analytics φορτώνουν μόνο μετά την αποδοχή cookies */
+function loadTracking(){
+  if(window.__trk)return;window.__trk=1;
+  function add(u,co){var s=document.createElement('script');s.async=true;s.src=u;if(co)s.crossOrigin='anonymous';document.head.appendChild(s)}
+  <?php if (ADSENSE_CLIENT): ?>add('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?= e(ADSENSE_CLIENT) ?>',1);<?php endif; ?>
+
+  <?php if (GA_ID): ?>window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','<?= e(GA_ID) ?>');add('https://www.googletagmanager.com/gtag/js?id=<?= e(GA_ID) ?>');<?php endif; ?>
+
+}
+try{if(localStorage.getItem('ck')==='1')loadTracking()}catch(e){}
+</script>
 <style>
 :root{
   --bg:#0a0e13;--bg2:#0e131a;--card:#121922;--card2:#161f2a;--line:#1f2a37;--line2:#283545;
@@ -252,7 +278,7 @@ select{background:var(--card);color:var(--tx);border:1px solid var(--line2);bord
 .empty{padding:50px 20px;text-align:center;color:var(--mut);background:var(--card);border:1px dashed var(--line2);border-radius:var(--r)}
 
 /* content pages */
-.page{max-width:760px;padding:44px 0 70px}
+.page{max-width:816px;padding-top:44px;padding-bottom:70px}
 .page h1{margin-top:0}
 .page h2{font-size:20px;margin:28px 0 8px}
 .page p,.page li{color:#c3ccd7;margin-bottom:10px}
@@ -260,7 +286,7 @@ select{background:var(--card);color:var(--tx);border:1px solid var(--line2);bord
 .formula{font-family:var(--mono);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px;color:var(--acc);margin:12px 0;overflow-x:auto}
 
 /* track record */
-.trk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:var(--mut)}
+.trk{margin-top:14px;line-height:1.7;font-size:13px;color:var(--mut)}
 .trk b{color:var(--acc);font-family:var(--mono);font-size:15px}
 .trk a{color:var(--acc);font-weight:700}
 .rtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
@@ -298,6 +324,10 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
 /* cookies */
 @media(max-width:600px){#ck{bottom:68px!important}}
 #ck{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:16px;display:none;gap:12px;align-items:center;z-index:50;font-size:13px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#ck .ckb{display:flex;gap:8px;flex:none}#ck #ckno{background:transparent;color:var(--tx);border:1px solid var(--line2)}
+@media(max-width:600px){#ck{flex-direction:column;align-items:stretch!important}#ck .ckb button{flex:1!important}
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}.chips::-webkit-scrollbar{display:none}.chip{white-space:nowrap;flex:none}.filters{display:grid;grid-template-columns:1fr auto}.filters .chips{grid-column:1/-1;min-width:0}.filters .spacer{display:none}
+header nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent);padding-right:24px}}
 #ck button{flex:none;padding:8px 16px;border-radius:8px;border:0;background:var(--acc);color:#04140b;font:800 13px Manrope,sans-serif;cursor:pointer}
 #ck a{text-decoration:underline}
 </style>
@@ -321,13 +351,13 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
 <section class="hero"><div class="wrap">
   <span class="eyebrow"><span class="dot"></span>Ενημέρωση <?= e($updated) ?></span>
   <h1><?= e($HERO[$mk][0]) ?></h1>
-  <p class="sub">Αναλύουμε αυτόματα τα τελευταία 3 παιχνίδια κάθε ομάδας σε <?= count(LEAGUES) ?> κορυφαία πρωταθλήματα και βαθμολογούμε κάθε αγώνα <?= e($HERO[$mk][1]) ?>.</p>
+  <p class="sub">Αναλύουμε αυτόματα όλα τα παιχνίδια της σεζόν σε <?= count(LEAGUES) ?> διοργανώσεις και υπολογίζουμε την πιθανότητα κάθε αγώνα <?= e($HERO[$mk][1]) ?>.</p>
   <div class="stats">
     <div class="stat"><div class="v"><?= $totalUpcoming ?></div><div class="l">Αγώνες αναλύθηκαν</div></div>
     <div class="stat"><div class="v"><?= count($tips) ?></div><div class="l">Προτάσεις <?= e($ML) ?></div></div>
-    <div class="stat"><div class="v"><?= count(array_filter($tips, fn($t) => $t['conf'] >= 85)) ?></div><div class="l">Κορυφαίες (85%+)</div></div>
+    <div class="stat"><div class="v"><?= count(array_filter($tips, fn($t) => $t['conf'] >= MARKETS[$mk]['top'])) ?></div><div class="l">Κορυφαίες (<?= MARKETS[$mk]['top'] ?>%+)</div></div>
   </div>
-  <?php if ($stats['n'] >= 5): ?><div class="trk">📊 Επιτυχία <?= e($ML) ?> τελευταίων 30 ημερών (<?= $mk === 'o15' ? 70 : 55 ?>%+): <b><?= pct($stats['w'], $stats['n']) ?></b> σε <?= $stats['n'] ?> προτάσεις · <a href="?p=results">Δες όλο το ιστορικό →</a></div>
+  <?php if ($stats['n'] >= 5): ?><div class="trk">📊 Επιτυχία <?= e($ML) ?> τελευταίων 30 ημερών (<?= MARKETS[$mk]['def'] ?>%+): <b><?= pct($stats['w'], $stats['n']) ?></b> σε <?= $stats['n'] ?> προτάσεις · <a href="?p=results">Δες όλο το ιστορικό →</a></div>
   <?php else: ?><div class="trk">📊 Κάθε πρόταση καταγράφεται δημόσια με το αποτέλεσμά της · <a href="?p=results">Ιστορικό →</a></div><?php endif; ?>
   <?php if (is_demo()): ?><div class="demo">DEMO δεδομένα — βάλε το API key στο config.php για πραγματικούς αγώνες.</div><?php endif; ?>
 </div></section>
@@ -342,14 +372,14 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
         ksort($seen); foreach ($seen as $k => $lbl): ?><button class="chip" data-d="<?= $k ?>"><?= e($lbl) ?></button><?php endforeach; ?>
       </div>
       <span class="spacer"></span>
-      <select id="lg"><option value="all">Όλα τα πρωταθλήματα</option><?php foreach (LEAGUES as $c => $n): ?><option value="<?= e($c) ?>"><?= e($n) ?></option><?php endforeach; ?></select>
-      <select id="mn"><?php foreach ([55, 60, 70, 80, 85] as $v): if ($v < MARKETS[$mk]['min']) continue; ?><option value="<?= $v ?>" <?= $v === ($mk === 'o15' ? 70 : 55) ? 'selected' : '' ?>><?= $v ?>%+</option><?php endforeach; ?></select>
+      <select id="lg" aria-label="Πρωτάθλημα"><option value="all">Όλα τα πρωταθλήματα</option><?php foreach (LEAGUES as $c => $n): ?><option value="<?= e($c) ?>"><?= e($n) ?></option><?php endforeach; ?></select>
+      <select id="mn" aria-label="Ελάχιστη πιθανότητα"><?php foreach (MARKETS[$mk]['steps'] as $v): ?><option value="<?= $v ?>" <?= $v === MARKETS[$mk]['def'] ? 'selected' : '' ?>><?= $v ?>%+</option><?php endforeach; ?></select>
     </div>
     <p class="count" id="cnt" style="margin:-6px 0 12px"></p>
 
     <div class="list" id="list">
     <?php if (!$tips): ?><div class="empty">Δεν βρέθηκαν αγώνες αυτή τη στιγμή. Δοκίμασε ξανά αργότερα.</div><?php endif; ?>
-    <?php foreach ($tips as $i => $t): [$tc, $tl] = tier($t['conf']);
+    <?php foreach ($tips as $i => $t): [$tc, $tl] = tier($t['conf'], $mk);
       $rc = $tc === 'top' ? 'var(--gold)' : ($tc === 'strong' ? 'var(--acc)' : 'var(--blue)'); ?>
       <article class="card <?= $tc === 'top' ? 'top' : '' ?>" data-d="<?= date('Y-m-d', $t['ts']) ?>" data-l="<?= e($t['league']) ?>" data-c="<?= $t['conf'] ?>">
         <div class="c-top">
@@ -368,7 +398,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
           <div><h4>Τελευταία 3 · <?= e($t['away']['g']) ?> <span><?= $t['m'][$mk]['A'] ?>/3</span></h4><ul><?= form_rows($t['A'], $mk) ?></ul></div>
         </div>
         <div class="c-foot">
-          <span><?= e($ML) ?> σε <b><?= $t['hits'] ?>/6</b></span>
+          <span>Στα πρόσφατα <b><?= $t['hits'] ?>/6</b></span>
           <span>Αναμ. γκολ <b><?= number_format($t['xg'], 2) ?></b></span>
           <span>Δίκαιη απόδοση <b><?= number_format($t['fair'], 2) ?></b></span>
           <a class="more" href="<?= e(match_url($t)) ?>">Πλήρης ανάλυση →</a>
@@ -382,10 +412,10 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
   </section>
 
   <aside class="side">
-    <?php if ($top3): $prod = array_product(array_column($top3, 'fair')); ?>
+    <?php if (count($top3) >= 2): $prod = array_product(array_column($top3, 'fair')); ?>
     <div class="box">
       <h3>⚡ Κουπόνι ημέρας</h3>
-      <p class="s">Οι 3 υψηλότερες επιλογές <?= e($ML) ?></p>
+      <p class="s">Οι υψηλότερες επιλογές <?= e($ML) ?> · <?= e(gr_day(strtotime($coupon['day']))) ?></p>
       <ul class="slip"><?php foreach ($top3 as $t): ?>
         <li><div><div class="t"><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></div><div class="m"><?= e(gr_day($t['ts'])) ?> <?= date('H:i', $t['ts']) ?> · <?= $t['conf'] ?>%</div></div><span class="o"><?= e($ML) ?></span></li>
       <?php endforeach; ?></ul>
@@ -398,7 +428,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
     <a class="box aff-banner" href="<?= e(AFF_URL) ?>" target="_blank" rel="sponsored noopener">
       <div class="nm"><?= e(AFF_NAME) ?></div><p><?= e(AFF_BANNER_TEXT) ?></p>
       <span class="btn-aff">Εγγραφή <span aria-hidden="true">→</span></span>
-      <div class="tc">18+ | Διαφήμιση | Παίξε υπεύθυνα. Ισχύουν όροι.</div>
+      <div class="tc">21+ | Διαφήμιση | Παίξε υπεύθυνα. Ισχύουν όροι.</div>
     </a>
     <?php endif; ?>
 
@@ -414,7 +444,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
 
     <div class="box">
       <h3>Πώς διαβάζεται</h3>
-      <p class="s" style="margin:0">Το % συνδυάζει πόσα από τα 6 πρόσφατα ματς των δύο ομάδων έβγαλαν 2+ γκολ με τα αναμενόμενα γκολ (επίθεση/άμυνα). Αν η απόδοση του bookmaker είναι πάνω από τη «δίκαιη», έχει αξία. <a href="?p=method" style="color:var(--acc)">Περισσότερα →</a></p>
+      <p class="s" style="margin:0">Το % είναι η πιθανότητα να βγει το σημείο, από τα γκολ που βάζει και δέχεται κάθε ομάδα στη σεζόν. Τα 3 τελευταία παιχνίδια φαίνονται για πληροφορία. Αν η απόδοση του bookmaker είναι πάνω από τη «δίκαιη», έχει αξία. <a href="?p=method" style="color:var(--acc)">Περισσότερα →</a></p>
     </div>
   </aside>
 </div>
@@ -440,13 +470,14 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
   <h2>Όλες οι αγορές</h2>
   <div style="overflow-x:auto"><table class="rtab"><tr><th>Αγορά</th><th>Πιθανότητα</th><th>Στα πρόσφατα</th><th>Δίκαιη απόδοση</th></tr>
   <?php foreach (MARKETS as $k => $info): $x = $t['m'][$k]; ?>
-    <tr><td><b><?= e($info['label']) ?></b></td><td class="sc" style="color:<?= $x['conf'] >= 75 ? 'var(--acc)' : ($x['conf'] >= 60 ? 'var(--tx)' : 'var(--mut)') ?>"><?= $x['conf'] ?>%</td><td><?= $x['hits'] ?>/6</td><td class="sc"><?= number_format($x['fair'], 2) ?></td></tr>
+    <tr><td><b><?= e($info['label']) ?></b></td><td class="sc" style="color:<?= $x['conf'] >= $info['strong'] ? 'var(--acc)' : ($x['conf'] >= $info['min'] ? 'var(--tx)' : 'var(--mut)') ?>"><?= $x['conf'] ?>%</td><td><?= $x['hits'] ?>/6</td><td class="sc"><?= number_format($x['fair'], 2) ?></td></tr>
   <?php endforeach; ?></table></div>
   <?= ad_slot(ADSENSE_SLOT_TOP, 'ad-top') ?>
   <h2>Ανάλυση</h2>
   <p>Η <b><?= e($hn) ?></b> είδε 2+ γκολ σε <?= $H['hits'] ?> από τα τελευταία 3 παιχνίδια πρωταθλήματος, με μέσο όρο <?= number_format($H['avgTot'], 1) ?> γκολ ανά αγώνα (<?= number_format($H['avgFor'], 1) ?> υπέρ, <?= number_format($H['avgAg'], 1) ?> κατά).
   Η <b><?= e($an) ?></b> είδε Over 1.5 σε <?= $A['hits'] ?> από τα 3, με μέσο όρο <?= number_format($A['avgTot'], 1) ?> γκολ (<?= number_format($A['avgFor'], 1) ?> υπέρ, <?= number_format($A['avgAg'], 1) ?> κατά).</p>
-  <p>Συνδυάζοντας την επίθεση κάθε ομάδας με την άμυνα του αντιπάλου, τα αναμενόμενα γκολ του αγώνα βγαίνουν <b><?= number_format($t['xg'], 2) ?></b>. Η τελική μας εκτίμηση για <b>Over 1.5 γκολ είναι <?= $t['conf'] ?>%</b>, που αντιστοιχεί σε δίκαιη απόδοση <?= number_format($t['fair'], 2) ?>. Αν η απόδοση που βρίσκεις είναι μεγαλύτερη, το στοίχημα έχει αξία σύμφωνα με το μοντέλο.</p>
+  <p>Σε όλη τη σεζόν, η <?= e($hn) ?> βάζει <?= number_format($H['s']['avgFor'], 1) ?> και δέχεται <?= number_format($H['s']['avgAg'], 1) ?> γκολ ανά αγώνα (<?= $H['s']['n'] ?> αγώνες). Η <?= e($an) ?> βάζει <?= number_format($A['s']['avgFor'], 1) ?> και δέχεται <?= number_format($A['s']['avgAg'], 1) ?> (<?= $A['s']['n'] ?> αγώνες).</p>
+  <p>Συνδυάζοντας την επίθεση κάθε ομάδας στη σεζόν με την άμυνα του αντιπάλου, τα αναμενόμενα γκολ του αγώνα βγαίνουν <b><?= number_format($t['xg'], 2) ?></b>. Η τελική μας εκτίμηση για <b>Over 1.5 γκολ είναι <?= $t['conf'] ?>%</b>, που αντιστοιχεί σε δίκαιη απόδοση <?= number_format($t['fair'], 2) ?>. Αν η απόδοση που βρίσκεις είναι μεγαλύτερη, το στοίχημα έχει αξία σύμφωνα με το μοντέλο.</p>
   <div class="form" style="border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:18px 0">
     <div><h4>Τελευταία 3 · <?= e($hn) ?> <span><?= $H['hits'] ?>/3</span></h4><ul><?= form_rows($H) ?></ul></div>
     <div><h4>Τελευταία 3 · <?= e($an) ?> <span><?= $A['hits'] ?>/3</span></h4><ul><?= form_rows($A) ?></ul></div>
@@ -515,8 +546,8 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
   $day ??= array_key_first($cnt);
   $byConf = function ($list, $n) use ($day) { $d = array_values(array_filter($list, fn($t) => date('Y-m-d', $t['ts']) === $day)); usort($d, fn($a, $b) => $b['conf'] <=> $a['conf']); return array_slice($d, 0, $n); };
   $coupons = $day ? [
-    ['Διπλό Over 1.5', 'Τα 2 πιο σίγουρα Over 1.5 της ημέρας', 'Over 1.5', $byConf($o15, 2)],
-    ['Τριπλό Over 1.5', 'Τα 3 πιο σίγουρα Over 1.5 της ημέρας', 'Over 1.5', $byConf($o15, 3)],
+    ['Διπλό Over 1.5', 'Τα 2 πιο πιθανά Over 1.5 της ημέρας', 'Over 1.5', $byConf($o15, 2)],
+    ['Τριπλό Over 1.5', 'Τα 3 πιο πιθανά Over 1.5 της ημέρας', 'Over 1.5', $byConf($o15, 3)],
     ['Διπλό Over 2.5', 'Οι 2 αγώνες με τα περισσότερα αναμενόμενα γκολ', 'Over 2.5', $byConf($up('o25'), 2)],
     ['Διπλό Γκολ-Γκολ', 'Οι 2 αγώνες που πιο πιθανά σκοράρουν και οι δύο', 'Γκολ-Γκολ', $byConf($up('gg'), 2)],
   ] : []; ?>
@@ -591,7 +622,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
       <td class="h"><?= e(gr_team($m['h']['n'])) ?></td>
       <td class="s"><b><?= $m['hg'] !== null && $m['status'] !== 'TIMED' && $m['status'] !== 'SCHEDULED' ? $m['hg'] . ' - ' . $m['ag'] : '–' ?></b><div style="font-size:11px;color:var(--mut2)"><?= e(LEAGUES[$m['lg']] ?? $m['lg']) ?></div></td>
       <td class="a"><?= e(gr_team($m['a']['n'])) ?></td>
-      <td class="p"><?php if ($t): foreach (['o15' => 'O1.5', 'o25' => 'O2.5', 'gg' => 'GG'] as $k => $lb): $c = $t['m'][$k]['conf']; ?><a href="<?= e(match_url($t)) ?>" class="<?= $c >= ($k === 'o15' ? 75 : 65) ? 'hi' : '' ?>"><?= $lb ?> <?= $c ?>%</a><?php endforeach; endif; ?></td>
+      <td class="p"><?php if ($t): foreach (['o15' => 'O1.5', 'o25' => 'O2.5', 'gg' => 'GG'] as $k => $lb): $c = $t['m'][$k]['conf']; ?><a href="<?= e(match_url($t)) ?>" class="<?= $c >= MARKETS[$k]['strong'] ? 'hi' : '' ?>"><?= $lb ?> <?= $c ?>%</a><?php endforeach; endif; ?></td>
     </tr>
   <?php endforeach; ?></table></div>
   <?php endforeach; ?>
@@ -604,12 +635,16 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
 <div class="wrap page" style="max-width:900px">
   <h1>Ιστορικό επιτυχίας</h1>
   <p>Κάθε πρόταση που εμφανίζεται στο site καταγράφεται αυτόματα πριν τη σέντρα και ελέγχεται μετά το τέλος του αγώνα. Δεν σβήνουμε τίποτα.</p>
-  <div style="overflow-x:auto"><table class="rtab" style="margin:18px 0"><tr><th>Αγορά</th><th>30 ημέρες</th><th>85%+</th><th>75–84%</th><th>60–74%</th><th>Συνολικά</th></tr>
+  <div style="overflow-x:auto"><table class="rtab" style="margin:18px 0"><tr><th>Αγορά</th><th>30 ημέρες</th><th>Συνολικά</th><th>Μέση εκτίμησή μας</th></tr>
   <?php foreach (MARKETS as $k => $info): $m30 = track_stats($tr, 30, 0, $k); $all = track_stats($tr, 3650, 0, $k); ?>
     <tr><td><b><?= e($info['label']) ?></b></td><td class="sc"><?= pct($m30['w'], $m30['n']) ?> <small style="color:var(--mut)">(<?= $m30['w'] ?>/<?= $m30['n'] ?>)</small></td>
-    <?php foreach ($m30['tiers'] as $x): ?><td class="sc"><?= pct($x['w'], $x['n']) ?> <small style="color:var(--mut)">(<?= $x['n'] ?>)</small></td><?php endforeach; ?>
-    <td class="sc"><?= pct($all['w'], $all['n']) ?> <small style="color:var(--mut)">(<?= $all['n'] ?>)</small></td></tr>
+    <td class="sc"><?= pct($all['w'], $all['n']) ?> <small style="color:var(--mut)">(<?= $all['w'] ?>/<?= $all['n'] ?>)</small></td><td class="sc"><?= $all['n'] ? $all['avg'] . '%' : '—' ?></td></tr>
   <?php endforeach; ?></table></div>
+  <h2>Νέο μοντέλο υπολογισμού</h2>
+  <p>Στις αρχικές προβλέψεις το ποσοστό βασιζόταν μόνο στα 3 τελευταία παιχνίδια κάθε ομάδας και τα υψηλά ποσοστά έβγαιναν υπερβολικά. Πλέον χρησιμοποιούμε όλη τη σεζόν. Οι παλιές προβλέψεις μένουν στο ιστορικό όπως ήταν.</p>
+  <?php $v2 = array_filter(array_map(fn($k) => track_stats($tr, 3650, 0, $k, MODEL_VERSION), array_combine(array_keys(MARKETS), array_keys(MARKETS))), fn($x) => $x['n'] >= 20);
+  if ($v2): ?><table class="rtab"><tr><th>Νέο μοντέλο</th><th>Μέση εκτίμηση</th><th>Πραγματικό</th></tr><?php foreach ($v2 as $k => $x): ?><tr><td><b><?= e(MARKETS[$k]['label']) ?></b></td><td class="sc"><?= $x['avg'] ?>%</td><td class="sc"><?= pct($x['w'], $x['n']) ?> <small style="color:var(--mut)">(<?= $x['w'] ?>/<?= $x['n'] ?>)</small></td></tr><?php endforeach; ?></table>
+  <?php else: ?><p class="note">Τα αποτελέσματα του νέου μοντέλου θα εμφανιστούν ξεχωριστά μόλις κριθούν 20 προτάσεις.</p><?php endif; ?>
   <h2>Τελευταίες προτάσεις</h2>
   <?php if (!$settled): ?><p>Οι πρώτες προτάσεις θα κριθούν με την επόμενη αγωνιστική.</p><?php else: ?>
   <div style="overflow-x:auto"><table class="rtab"><tr><th>Ημ/νία</th><th>Αγώνας</th><th>Αγορά</th><th>%</th><th>Σκορ</th><th></th></tr>
@@ -621,21 +656,19 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
 <?php elseif ($page === 'method'): ?>
 <div class="wrap page">
   <h1>Πώς βγαίνουν τα προγνωστικά Over 1.5</h1>
-  <p>Κάθε λίγες ώρες το σύστημα κατεβάζει όλα τα αποτελέσματα και το πρόγραμμα των πρωταθλημάτων που καλύπτουμε. Για κάθε επερχόμενο αγώνα κοιτάμε τα τελευταία 3 παιχνίδια πρωταθλήματος κάθε ομάδας.</p>
-  <h2>1. Ποσοστό Over στα πρόσφατα</h2>
-  <p>Μετράμε σε πόσα από τα 6 παιχνίδια (3 + 3) μπήκαν 2 ή περισσότερα γκολ.</p>
+  <p>Κάθε λίγες ώρες το σύστημα κατεβάζει όλα τα αποτελέσματα και το πρόγραμμα των διοργανώσεων που καλύπτουμε. Για κάθε επερχόμενο αγώνα χρησιμοποιεί όλα τα παιχνίδια της σεζόν και των δύο ομάδων.</p>
+  <h2>1. Επίθεση και άμυνα</h2>
+  <p>Συγκρίνουμε τα γκολ που βάζει και δέχεται κάθε ομάδα με τον μέσο όρο της διοργάνωσης. Όταν τα παιχνίδια είναι λίγα, η εκτίμηση μένει πιο κοντά στον μέσο όρο, ώστε δύο-τρία τυχαία σκορ να μη βγάζουν ακραία ποσοστά.</p>
   <h2>2. Αναμενόμενα γκολ</h2>
-  <p>Συνδυάζουμε τα γκολ που σκοράρει η κάθε ομάδα με τα γκολ που δέχεται ο αντίπαλος:</p>
-  <div class="formula">λ = (Γκολ_υπέρ_Γηπ + Γκολ_κατά_Φιλ)/2 + (Γκολ_υπέρ_Φιλ + Γκολ_κατά_Γηπ)/2<br>P(2+ γκολ) = 1 − e^(−λ)·(1 + λ)</div>
-  <h2>3. Τελικό σκορ</h2>
-  <div class="formula">Βαθμός = 50% × (Over/6) + 50% × P(2+ γκολ)</div>
-  <ul><li><b>85%+</b> Κορυφαία επιλογή</li><li><b>75–84%</b> Ισχυρή</li><li><b>60–74%</b> Καλή</li></ul>
-  <h2>Over 2.5 και Γκολ-Γκολ</h2>
-  <p>Με την ίδια λογική: για το <b>Over 2.5</b> μετράμε τα πρόσφατα παιχνίδια με 3+ γκολ και την πιθανότητα Poisson για 3+ γκολ. Για το <b>Γκολ-Γκολ</b> μετράμε σε πόσα παιχνίδια σκόραραν και οι δύο ομάδες και την πιθανότητα να σκοράρει η καθεμία ξεχωριστά (P γηπεδούχος σκοράρει × P φιλοξενούμενος σκοράρει).</p>
+  <p>Συνδυάζουμε την επίθεση κάθε ομάδας με την άμυνα του αντιπάλου:</p>
+  <div class="formula">λ_γηπ = μ.ό. γηπεδούχων × επίθεση_γηπ × άμυνα_φιλ<br>λ_φιλ = μ.ό. φιλοξενουμένων × επίθεση_φιλ × άμυνα_γηπ<br>λ = λ_γηπ + λ_φιλ</div>
+  <h2>3. Πιθανότητα</h2>
+  <div class="formula">Over 1.5 = 1 − e^(−λ)·(1 + λ)<br>Over 2.5 = 1 − e^(−λ)·(1 + λ + λ²/2)<br>Γκολ-Γκολ = (1 − e^(−λ_γηπ)) × (1 − e^(−λ_φιλ))</div>
+  <table class="tbl"><tr><th>Κατηγορία</th><th>Over 1.5</th><th>Over 2.5 / GG</th></tr><tr><td>Κορυφαία επιλογή</td><td><?= MARKETS['o15']['top'] ?>%+</td><td><?= MARKETS['o25']['top'] ?>%+</td></tr><tr><td>Ισχυρή</td><td><?= MARKETS['o15']['strong'] ?>%+</td><td><?= MARKETS['o25']['strong'] ?>%+</td></tr><tr><td>Καλή</td><td><?= MARKETS['o15']['min'] ?>%+</td><td><?= MARKETS['o25']['min'] ?>%+</td></tr></table>
   <h2>Δίκαιη απόδοση</h2>
-  <p>Είναι 100 / Βαθμός. Αν ο bookmaker δίνει μεγαλύτερη απόδοση από αυτή, το στοίχημα έχει θετική αξία με βάση το μοντέλο.</p>
+  <p>Είναι 100 / πιθανότητα (%). Αν ο bookmaker δίνει μεγαλύτερη απόδοση από αυτή, το στοίχημα έχει θετική αξία με βάση το μοντέλο.</p>
   <h2>Περιορισμοί</h2>
-  <p>Τα 3 παιχνίδια είναι μικρό δείγμα, δεν λαμβάνονται υπόψη τραυματισμοί, κίνητρα ή καιρός. Κανένα προγνωστικό δεν είναι σίγουρο.</p>
+  <p>Στα μεγάλα πρωταθλήματα περίπου 8 στους 10 αγώνες βγάζουν ούτως ή άλλως 2+ γκολ, οπότε οι διαφορές ανάμεσα στους αγώνες είναι μικρές. Δεν λαμβάνονται υπόψη τραυματισμοί, κίνητρα ή καιρός. Κανένα προγνωστικό δεν είναι σίγουρο.</p>
 </div>
 
 <?php elseif ($page === 'privacy'): ?>
@@ -643,19 +676,29 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
   <h1>Πολιτική Απορρήτου & Cookies</h1>
   <p>Το <?= e(SITE_NAME) ?> δεν ζητά εγγραφή και δεν συλλέγει προσωπικά στοιχεία απευθείας.</p>
   <h2>Cookies τρίτων</h2>
-  <p>Χρησιμοποιούμε Google AdSense για διαφημίσεις και Google Analytics για στατιστικά επισκεψιμότητας. Η Google και οι συνεργάτες της μπορεί να χρησιμοποιούν cookies για την προβολή διαφημίσεων βάσει προηγούμενων επισκέψεών σας. Μπορείτε να απενεργοποιήσετε τις εξατομικευμένες διαφημίσεις στο <a href="https://adssettings.google.com" style="text-decoration:underline">adssettings.google.com</a>.</p>
-  <h2>Σύνδεσμοι συνεργατών</h2>
-  <p>Ορισμένοι σύνδεσμοι είναι συνεργατικοί (affiliate). Αν εγγραφείτε μέσω αυτών μπορεί να λάβουμε προμήθεια χωρίς επιπλέον κόστος για εσάς.</p>
+  <p>Για διαφημίσεις χρησιμοποιούμε το Google AdSense<?= GA_ID ? ' και για στατιστικά το Google Analytics' : '' ?>. Φορτώνουν <b>μόνο αν πατήσεις «Αποδοχή»</b>. Τότε η Google και οι συνεργάτες της μπορεί να χρησιμοποιούν cookies για την προβολή διαφημίσεων με βάση προηγούμενες επισκέψεις σου. Μπορείς να απενεργοποιήσεις τις εξατομικευμένες διαφημίσεις στο <a href="https://adssettings.google.com">adssettings.google.com</a>.</p>
+  <p>Αλλάζεις την επιλογή σου όποτε θέλεις από το «Ρυθμίσεις cookies» στο κάτω μέρος κάθε σελίδας. Την επιλογή τη θυμάται μόνο ο browser σου.</p>
+  <h2>Τεχνικές υπηρεσίες</h2>
+  <p>Το site φιλοξενείται στην Cloudflare, που μετρά την επισκεψιμότητα χωρίς cookies. Οι γραμματοσειρές φορτώνουν από τη Google και τα σήματα των ομάδων από το football-data.org. Οι υπηρεσίες αυτές βλέπουν τη διεύθυνση IP σου, όπως κάθε server που επισκέπτεσαι.</p>
+  <?php if (AFF_URL): ?><h2>Σύνδεσμοι συνεργατών</h2>
+  <p>Ορισμένοι σύνδεσμοι είναι συνεργατικοί (affiliate). Αν εγγραφείς μέσω αυτών μπορεί να λάβουμε προμήθεια χωρίς επιπλέον κόστος για εσένα.</p><?php endif; ?>
   <h2>Επικοινωνία</h2>
-  <p><?= e(SITE_EMAIL) ?></p>
+  <p><?php if (SITE_EMAIL): ?><a href="mailto:<?= e(SITE_EMAIL) ?>"><?= e(SITE_EMAIL) ?></a><?php elseif (TELEGRAM_URL): ?>Μέσω του καναλιού μας στο <a href="<?= e(TELEGRAM_URL) ?>" target="_blank" rel="noopener">Telegram</a>.<?php endif; ?></p>
+</div>
+
+<?php elseif ($page === '404'): ?>
+<div class="wrap page">
+  <h1>Η σελίδα δεν βρέθηκε</h1>
+  <p>Ο σύνδεσμος είναι παλιός ή γράφτηκε λάθος. Συνέχισε από εδώ:</p>
+  <ul><li><a href="./">Προγνωστικά Over 1.5</a></li><li><a href="?p=over25">Προγνωστικά Over 2.5</a></li><li><a href="?p=gg">Προγνωστικά Γκολ-Γκολ</a></li><li><a href="?p=live">Live score</a></li></ul>
 </div>
 
 <?php else: ?>
 <div class="wrap page">
   <h1>Όροι Χρήσης & Υπεύθυνο Παιχνίδι</h1>
   <p>Το περιεχόμενο είναι αποκλειστικά ενημερωτικό και βασίζεται σε στατιστικά. Δεν αποτελεί συμβουλή ή εγγύηση αποτελέσματος.</p>
-  <h2>18+</h2>
-  <p>Το site απευθύνεται μόνο σε ενήλικες. Η συμμετοχή σε τυχερά παίγνια επιτρέπεται μόνο σε άτομα άνω των 21 ετών στην Ελλάδα και μόνο σε εταιρείες αδειοδοτημένες από την ΕΕΕΠ.</p>
+  <h2>21+</h2>
+  <p>Το site απευθύνεται μόνο σε άτομα 21 ετών και άνω. Η συμμετοχή σε τυχερά παίγνια επιτρέπεται μόνο σε άτομα άνω των 21 ετών στην Ελλάδα και μόνο σε εταιρείες αδειοδοτημένες από την ΕΕΕΠ.</p>
   <h2>Παίξε υπεύθυνα</h2>
   <ul><li>Βάλε όριο χρημάτων και χρόνου πριν ξεκινήσεις.</li><li>Μην κυνηγάς τις απώλειες.</li><li>Ο τζόγος δεν είναι τρόπος βιοπορισμού.</li></ul>
   <p>Αν χρειάζεσαι βοήθεια: ΚΕΘΕΑ ΑΛΦΑ — Γραμμή βοήθειας για τον τζόγο 1114.</p>
@@ -665,13 +708,13 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
 <footer><div class="wrap">
   <div class="ft">
     <div class="rg"><span class="r18">21+</span><span>Παίξε υπεύθυνα. Το στοίχημα ενέχει κίνδυνο εθισμού και απώλειας περιουσίας. Γραμμή βοήθειας: 1114.</span></div>
-    <nav><a href="?p=paroli">Παρολί ημέρας</a><a href="?p=live">Live score</a><a href="<?= e(article_url('odigos/over-15')) ?>">Τι είναι το Over 1.5</a><a href="<?= e(article_url('odigos/gkol-gkol')) ?>">Τι είναι το Γκολ-Γκολ</a><a href="<?= e(article_url('odigos/paroli')) ?>">Τι είναι το παρολί</a><a href="<?= e(article_url('sxetika')) ?>">Σχετικά</a><a href="<?= e(article_url('diafaneia')) ?>">Διαφάνεια</a><a href="?p=over25">Over 2.5</a><a href="?p=gg">Γκολ-Γκολ</a><a href="?p=results">Ιστορικό</a><a href="?p=method">Μεθοδολογία</a><a href="?p=terms">Όροι & Υπεύθυνο Παιχνίδι</a><a href="?p=privacy">Απόρρητο</a></nav>
+    <nav><a href="?p=paroli">Παρολί ημέρας</a><a href="?p=live">Live score</a><a href="<?= e(article_url('odigos/over-15')) ?>">Τι είναι το Over 1.5</a><a href="<?= e(article_url('odigos/gkol-gkol')) ?>">Τι είναι το Γκολ-Γκολ</a><a href="<?= e(article_url('odigos/paroli')) ?>">Τι είναι το παρολί</a><a href="<?= e(article_url('sxetika')) ?>">Σχετικά</a><a href="<?= e(article_url('diafaneia')) ?>">Διαφάνεια</a><a href="?p=over25">Over 2.5</a><a href="?p=gg">Γκολ-Γκολ</a><a href="?p=results">Ιστορικό</a><a href="?p=method">Μεθοδολογία</a><a href="?p=terms">Όροι & Υπεύθυνο Παιχνίδι</a><a href="?p=privacy">Απόρρητο</a><a href="#" id="ckset">Ρυθμίσεις cookies</a></nav>
   </div>
-  <p class="legal">© <?= date('Y') ?> <?= e(SITE_NAME) ?> · Τα προγνωστικά είναι στατιστικές εκτιμήσεις, όχι εγγυήσεις. Δεδομένα: football-data.org · Ορισμένοι σύνδεσμοι είναι διαφημιστικοί.</p>
+  <p class="legal">© <?= date('Y') ?> <?= e(SITE_NAME) ?> · Τα προγνωστικά είναι στατιστικές εκτιμήσεις, όχι εγγυήσεις. Δεδομένα: football-data.org<?= AFF_URL ? ' · Ορισμένοι σύνδεσμοι είναι διαφημιστικοί.' : '' ?></p>
 </div></footer>
 
 <?php if (TELEGRAM_URL): ?><div id="tgbar"><span>📲 Δωρεάν tips κάθε πρωί</span><a href="<?= e(TELEGRAM_URL) ?>" target="_blank" rel="noopener">Telegram</a></div><?php endif; ?>
-<div id="ck"><span>Χρησιμοποιούμε cookies για διαφημίσεις και στατιστικά. <a href="?p=privacy">Περισσότερα</a></span><button id="ckok">Αποδοχή</button></div>
+<div id="ck"><span>Θέλουμε να χρησιμοποιήσουμε cookies της Google για διαφημίσεις. Φορτώνουν μόνο αν τα αποδεχτείς. <a href="?p=privacy">Περισσότερα</a></span><span class="ckb"><button id="ckno">Απόρριψη</button><button id="ckok">Αποδοχή</button></span></div>
 
 <script>
 (function(){
@@ -683,14 +726,23 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:32px 0;fon
       var ok=(st.d==='all'||c.dataset.d===st.d)&&(st.l==='all'||c.dataset.l===st.l)&&(+c.dataset.c>=st.m);
       c.style.display=ok?'':'none'; if(ok)n++;
     });
-    document.getElementById('cnt').textContent=n+' αγώνες ταιριάζουν στα φίλτρα';
+    document.getElementById('cnt').textContent=n===1?'1 αγώνας ταιριάζει στα φίλτρα':n+' αγώνες ταιριάζουν στα φίλτρα';
   }
   document.querySelectorAll('#days .chip').forEach(function(b){b.onclick=function(){
     document.querySelectorAll('#days .chip').forEach(function(x){x.classList.remove('on')});b.classList.add('on');st.d=b.dataset.d;apply();}});
   document.getElementById('lg').onchange=function(){st.l=this.value;apply()};
   document.getElementById('mn').onchange=function(){st.m=+this.value;apply()};
-  apply(); initCk();
-  function initCk(){try{if(!localStorage.getItem('ck')){var k=document.getElementById('ck');k.style.display='flex';document.getElementById('ckok').onclick=function(){localStorage.setItem('ck',1);k.style.display='none'}}}catch(e){}}
+  /* Ξεκινάμε από την πιο κοντινή μέρα με αγώνες, όχι και από τις 14 μαζί */
+  var ds=[].slice.call(document.querySelectorAll('#days .chip')).filter(function(b){return b.dataset.d!=='all'&&list.querySelector('.card[data-d="'+b.dataset.d+'"]')&&[].some.call(list.querySelectorAll('.card[data-d="'+b.dataset.d+'"]'),function(c){return +c.dataset.c>=st.m})});
+  if(ds[0]) ds[0].click(); else apply();
+  initCk();
+  function initCk(){
+    var k=document.getElementById('ck'),v=null; try{v=localStorage.getItem('ck')}catch(e){}
+    function set(x){try{localStorage.setItem('ck',x)}catch(e){} k.style.display='none'; if(x==='1')loadTracking(); else if(window.__trk)location.reload()}
+    document.getElementById('ckok').onclick=function(){set('1')}; document.getElementById('ckno').onclick=function(){set('0')};
+    document.getElementById('ckset').onclick=function(e){e.preventDefault();k.style.display='flex'};
+    if(v===null)k.style.display='flex';
+  }
 })();
 </script>
 <script>

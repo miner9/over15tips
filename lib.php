@@ -78,6 +78,31 @@ function load_data(): array {
 
 /* ---------- Ανάλυση ---------- */
 
+/** Μέσοι όροι γκολ [γηπεδούχων, φιλοξενουμένων] της διοργάνωσης πριν από μια στιγμή. */
+function league_avg(array $matches, string $beforeUtc): array {
+    $n = PRIOR_LEAGUE; $h = PRIOR_LEAGUE * PRIOR_HOME_GOALS; $a = PRIOR_LEAGUE * PRIOR_AWAY_GOALS;
+    foreach ($matches as $m) {
+        if ($m['status'] !== 'FINISHED' || $m['hg'] === null || $m['utc'] >= $beforeUtc) continue;
+        $n++; $h += $m['hg']; $a += $m['ag'];
+    }
+    return [$h / $n, $a / $n];
+}
+
+/** Επίθεση / άμυνα ομάδας στη σεζόν σε σχέση με τον μέσο όρο ($mu γκολ ανά ομάδα). 1.0 = μέση ομάδα. */
+function team_strength(array $matches, int $teamId, string $beforeUtc, float $mu): array {
+    $n = $gf = $ga = 0;
+    foreach ($matches as $m) {
+        if ($m['status'] !== 'FINISHED' || $m['hg'] === null || $m['utc'] >= $beforeUtc) continue;
+        if ($m['h']['id'] === $teamId) { $n++; $gf += $m['hg']; $ga += $m['ag']; }
+        elseif ($m['a']['id'] === $teamId) { $n++; $gf += $m['ag']; $ga += $m['hg']; }
+    }
+    return [
+        'n' => $n, 'avgFor' => $n ? $gf / $n : 0, 'avgAg' => $n ? $ga / $n : 0,
+        'att' => ($gf + PRIOR_TEAM * $mu) / ($n + PRIOR_TEAM) / $mu,
+        'def' => ($ga + PRIOR_TEAM * $mu) / ($n + PRIOR_TEAM) / $mu,
+    ];
+}
+
 function team_last3(array $matches, int $teamId, string $beforeUtc): array {
     $played = array_filter($matches, fn($m) =>
         $m['status'] === 'FINISHED' && $m['utc'] < $beforeUtc &&
@@ -96,12 +121,22 @@ function team_last3(array $matches, int $teamId, string $beforeUtc): array {
     return $out;
 }
 
-/** Αγορές: όνομα, συνθήκη επιτυχίας για ένα παιχνίδι, ελάχιστο % για να εμφανιστεί. */
+/**
+ * Αγορές. min: ελάχιστο % για να εμφανιστεί · def: προεπιλεγμένο φίλτρο (και όριο στα στατιστικά επιτυχίας)
+ * strong/top: όρια κατηγοριών · steps: επιλογές φίλτρου.
+ */
 const MARKETS = [
-    'o15' => ['label' => 'Over 1.5', 'short' => 'OVER 1.5', 'min' => MIN_SHOW],
-    'o25' => ['label' => 'Over 2.5', 'short' => 'OVER 2.5', 'min' => 55],
-    'gg'  => ['label' => 'Γκολ-Γκολ', 'short' => 'GG', 'min' => 55],
+    'o15' => ['label' => 'Over 1.5', 'short' => 'OVER 1.5', 'min' => MIN_SHOW, 'def' => 80, 'strong' => 80, 'top' => 85, 'steps' => [70, 75, 80, 85]],
+    'o25' => ['label' => 'Over 2.5', 'short' => 'OVER 2.5', 'min' => 55, 'def' => 60, 'strong' => 62, 'top' => 70, 'steps' => [55, 60, 65, 70]],
+    'gg'  => ['label' => 'Γκολ-Γκολ', 'short' => 'GG', 'min' => 55, 'def' => 60, 'strong' => 62, 'top' => 70, 'steps' => [55, 60, 65, 70]],
 ];
+
+// Μοντέλο v2: με πόσους «μέσους» αγώνες συγκρατούμε τα στατιστικά κάθε ομάδας / διοργάνωσης, ώστε λίγα παιχνίδια να μη βγάζουν ακραία %.
+const MODEL_VERSION = 2;
+const PRIOR_TEAM    = 20;
+const PRIOR_LEAGUE  = 30;
+const PRIOR_HOME_GOALS = 1.55;
+const PRIOR_AWAY_GOALS = 1.25;
 function market_hit(string $mk, int $gf, int $ga): bool {
     return match ($mk) { 'o25' => $gf + $ga >= 3, 'gg' => $gf > 0 && $ga > 0, default => $gf + $ga >= 2 };
 }
@@ -116,12 +151,15 @@ function team_stats(array $games): array {
 }
 
 /**
- * Βαθμολογία κάθε αγοράς:
- *  50% = πόσα από τα 6 πρόσφατα παιχνίδια (3+3) «έπιασαν» την αγορά
- *  50% = Poisson πιθανότητα από τα αναμενόμενα γκολ (επίθεση ομάδας + άμυνα αντιπάλου)
+ * Πιθανότητα κάθε αγοράς: Poisson από τα αναμενόμενα γκολ, δηλαδή
+ *  μέσος όρος διοργάνωσης × επίθεση ομάδας × άμυνα αντιπάλου, από όλα τα παιχνίδια της σεζόν.
+ *  Τα 3 τελευταία παιχνίδια εμφανίζονται μόνο ως πληροφορία: σε έλεγχο 894 αγώνων χειροτέρευαν την πρόβλεψη.
  * $mk: 'o15' | 'o25' | 'gg' | 'all' (όλοι οι αγώνες, χωρίς φίλτρο — βασικά πεδία = Over 1.5)
  */
 function analyse(array $data, string $mk = 'o15', ?int $min = null, bool $withToday = false): array {
+    static $memo = []; // στο build η ίδια ανάλυση ζητείται για εκατοντάδες σελίδες
+    $memoKey = implode('|', [$mk, $min ?? '-', (int)$withToday, $data['fetched'] ?? 0]);
+    if (is_static() && isset($memo[$memoKey])) return $memo[$memoKey];
     // $withToday: κρατά και τους σημερινούς αγώνες που ξεκίνησαν/τελείωσαν (για live σκορ στο site)
     $now = gmdate('Y-m-d\TH:i:s\Z', $withToday ? strtotime('today') : time());
     $okSt = $withToday ? ['SCHEDULED', 'TIMED', 'IN_PLAY', 'PAUSED', 'FINISHED'] : ['SCHEDULED', 'TIMED'];
@@ -140,8 +178,12 @@ function analyse(array $data, string $mk = 'o15', ?int $min = null, bool $withTo
             $a3 = team_last3($pool, $m['a']['id'], $m['utc']);
             if (count($h3) < 3 || count($a3) < 3) continue;
             $H = team_stats($h3); $A = team_stats($a3);
-            $lh = ($H['avgFor'] + $A['avgAg']) / 2;
-            $la = ($A['avgFor'] + $H['avgAg']) / 2;
+            [$muH, $muA] = league_avg($matches, $m['utc']);
+            $mu = ($muH + $muA) / 2;
+            $H['s'] = team_strength($pool, $m['h']['id'], $m['utc'], $mu);
+            $A['s'] = team_strength($pool, $m['a']['id'], $m['utc'], $mu);
+            $lh = $muH * $H['s']['att'] * $A['s']['def'];
+            $la = $muA * $A['s']['att'] * $H['s']['def'];
             $l = $lh + $la;
             $p = [
                 'o15' => 1 - exp(-$l) * (1 + $l),
@@ -151,7 +193,7 @@ function analyse(array $data, string $mk = 'o15', ?int $min = null, bool $withTo
             $mkt = [];
             foreach ($p as $k => $pp) {
                 $hits = $H['mhits'][$k] + $A['mhits'][$k];
-                $c = max(1, (int)round(100 * (0.5 * $hits / 6 + 0.5 * $pp)));
+                $c = max(1, (int)round(100 * $pp));
                 $mkt[$k] = ['conf' => $c, 'hits' => $hits, 'fair' => 100 / $c, 'H' => $H['mhits'][$k], 'A' => $A['mhits'][$k]];
             }
             if ($mkt[$use]['conf'] < $min) continue;
@@ -167,6 +209,7 @@ function analyse(array $data, string $mk = 'o15', ?int $min = null, bool $withTo
         }
     }
     usort($tips, fn($x, $y) => $y['conf'] <=> $x['conf'] ?: $x['ts'] <=> $y['ts']);
+    if (is_static()) $memo[$memoKey] = $tips;
     return $tips;
 }
 
@@ -182,9 +225,9 @@ function live_badge(array $t, string $mk): string {
     return '<span class="lv"' . $attr . ' hidden></span>';
 }
 
-function tier(int $c): array {
-    if ($c >= 85) return ['top', 'Κορυφαία επιλογή'];
-    if ($c >= 75) return ['strong', 'Ισχυρή'];
+function tier(int $c, string $mk = 'o15'): array {
+    if ($c >= MARKETS[$mk]['top']) return ['top', 'Κορυφαία επιλογή'];
+    if ($c >= MARKETS[$mk]['strong']) return ['strong', 'Ισχυρή'];
     return ['good', 'Καλή'];
 }
 
@@ -343,7 +386,7 @@ function track_tips(array $byMarket, array $data): array {
     foreach ($byMarket as $mk => $tips) foreach ($tips as $t) {
         $k = ($mk === 'o15' ? '' : "$mk:") . $t['id'];
         if (isset($tr[$k]['res'])) continue;
-        $tr[$k] = ['mk' => $mk, 'id' => $t['id'], 'ts' => $t['ts'], 'lg' => $t['league'], 'h' => $t['home']['g'] ?? $t['home']['n'], 'a' => $t['away']['g'] ?? $t['away']['n'], 'conf' => $t['conf']];
+        $tr[$k] = ['mk' => $mk, 'id' => $t['id'], 'ts' => $t['ts'], 'lg' => $t['league'], 'h' => $t['home']['g'] ?? $t['home']['n'], 'a' => $t['away']['g'] ?? $t['away']['n'], 'conf' => $t['conf'], 'v' => MODEL_VERSION];
     }
     $byId = [];
     foreach ($data['leagues'] as $ms) foreach ($ms as $m) $byId[(string)$m['id']] = $m;
@@ -364,25 +407,22 @@ function load_tracked(): array {
     return is_file(TRACK_FILE) ? (json_decode(file_get_contents(TRACK_FILE), true) ?: []) : [];
 }
 
-/** Στατιστικά τελευταίων $days ημερών, συνολικά και ανά κατηγορία βεβαιότητας. */
-function track_stats(array $tr, int $days = 30, int $minConf = 0, string $mk = 'o15'): array {
+/** Στατιστικά τελευταίων $days ημερών. avg = μέση πιθανότητα που είχαμε δώσει. $v: μόνο συγκεκριμένη έκδοση μοντέλου. */
+function track_stats(array $tr, int $days = 30, int $minConf = 0, string $mk = 'o15', ?int $v = null): array {
     $from = time() - $days * 86400;
-    $tiers = ['85+' => [85, 101], '75–84' => [75, 85], '60–74' => [60, 75]];
-    $out = ['n' => 0, 'w' => 0, 'tiers' => []];
-    foreach ($tiers as $lbl => $_) $out['tiers'][$lbl] = ['n' => 0, 'w' => 0];
+    $out = ['n' => 0, 'w' => 0, 'avg' => 0]; $sum = 0;
     foreach ($tr as $r) {
         if (!isset($r['res']) || $r['ts'] < $from || $r['conf'] < $minConf || ($r['mk'] ?? 'o15') !== $mk) continue;
-        $out['n']++; $out['w'] += $r['hit'] ? 1 : 0;
-        foreach ($tiers as $lbl => [$lo, $hi]) if ($r['conf'] >= $lo && $r['conf'] < $hi) {
-            $out['tiers'][$lbl]['n']++; $out['tiers'][$lbl]['w'] += $r['hit'] ? 1 : 0;
-        }
+        if ($v !== null && ($r['v'] ?? 1) !== $v) continue;
+        $out['n']++; $out['w'] += $r['hit'] ? 1 : 0; $sum += $r['conf'];
     }
+    $out['avg'] = $out['n'] ? (int)round($sum / $out['n']) : 0;
     return $out;
 }
 function pct(int $w, int $n): string { return $n ? round(100 * $w / $n) . '%' : '—'; }
 
 /** Η πιο κοντινή μέρα (από σήμερα) που έχει προτάσεις >= $min, με τις $max καλύτερες. */
-function pick_day_tips(array $tips, int $min = 75, int $max = 6): array {
+function pick_day_tips(array $tips, int $min = TG_MIN_CONF, int $max = 6): array {
     $all = array_values(array_filter($tips, fn($t) => $t['conf'] >= $min));
     if (!$all) return ['day' => null, 'tips' => []];
     $day = min(array_map(fn($t) => date('Y-m-d', $t['ts']), $all));

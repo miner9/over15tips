@@ -8,8 +8,8 @@ define('API_KEY', getenv('FOOTBALL_API_KEY') ?: '');
 // 2) Στοιχεία site
 const SITE_NAME   = 'Over15 Tips';
 define('SITE_URL', getenv('SITE_URL') ?: 'https://over15tips.pages.dev');
-const SITE_EMAIL  = 'info@example.gr';
-const SITE_TAGLINE = 'Προγνωστικά Over 1.5 γκολ με βάση τα τελευταία 3 παιχνίδια';
+define('SITE_EMAIL', getenv('SITE_EMAIL') ?: ''); // κενό = η επικοινωνία γίνεται μέσω Telegram
+const SITE_TAGLINE = 'Προγνωστικά Over 1.5 γκολ με βάση τα στατιστικά της σεζόν';
 
 // 3) Πρωταθλήματα (free tier football-data.org). Max 9 για το όριο 10 κλήσεων/λεπτό (τώρα 9).
 const LEAGUES = [
@@ -26,7 +26,7 @@ const LEAGUES = [
 
 const DAYS_AHEAD   = 14;     // πόσες μέρες μπροστά (καλύπτει διακοπές εθνικών)
 const CACHE_TTL    = 10800;  // ανανέωση δεδομένων κάθε 3 ώρες
-const MIN_SHOW     = 60;     // κάτω από αυτό το % δεν εμφανίζεται καν
+const MIN_SHOW     = 70;     // κάτω από αυτό το % δεν εμφανίζεται καν
 const TIMEZONE     = 'Europe/Athens';
 
 // ================== ΕΣΟΔΑ ==================
@@ -55,7 +55,7 @@ const GA_ID = '';
 // 2) Φτιάξε κανάλι, πρόσθεσε το bot ως Admin
 define('TG_BOT_TOKEN', getenv('TG_BOT_TOKEN') ?: '');   // GitHub secret
 define('TG_CHAT_ID', getenv('TG_CHAT_ID') ?: '');       // π.χ. '@over15tips'
-const TG_MIN_CONF  = 75;            // μόνο ισχυρές επιλογές στο κανάλι
+const TG_MIN_CONF  = 80;            // μόνο ισχυρές επιλογές στο κανάλι
 const TG_MAX_TIPS  = 6;
 
 // ================== META (Instagram + Facebook Page) ==================

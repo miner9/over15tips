@@ -47,7 +47,8 @@ const TEAMS_GR = [
     'Telstar' => 'Τέλσταρ', 'Twente' => 'Τβέντε', 'Utrecht' => 'Ουτρέχτη', 'Willem II' => 'Βίλεμ II', 'Zwolle' => 'Ζβόλε',
     'Heracles' => 'Ηρακλής Αλμέλο', 'NAC Breda' => 'Μπρέντα',
     // Primeira Liga
-    'Benfica' => 'Μπενφίκα', 'Porto' => 'Πόρτο', 'FC Porto' => 'Πόρτο', 'Sporting CP' => 'Σπόρτινγκ Λισαβόνας',
+    'Benfica' => 'Μπενφίκα', 'SL Benfica' => 'Μπενφίκα', 'Marítimo' => 'Μαρίτιμο', 'Acad. Viseu' => 'Ακαντέμικο Βιζέου', 'Amadora' => 'Εστρέλα Αμαδόρα',
+    'CD Nacional' => 'Νασιονάλ', 'Estoril Praia' => 'Εστορίλ', 'Porto' => 'Πόρτο', 'FC Porto' => 'Πόρτο', 'Sporting CP' => 'Σπόρτινγκ Λισαβόνας',
     'Braga' => 'Μπράγκα', 'Sporting Braga' => 'Μπράγκα', 'Vitória SC' => 'Γκιμαράες', 'Guimarães' => 'Γκιμαράες',
     'Famalicão' => 'Φαμαλικάο', 'Gil Vicente' => 'Ζιλ Βιθέντε', 'Estoril' => 'Εστορίλ', 'Rio Ave' => 'Ρίο Άβε',
     'Moreirense' => 'Μορεϊρένσε', 'Arouca' => 'Αρούκα', 'Casa Pia' => 'Κάζα Πία', 'Santa Clara' => 'Σάντα Κλάρα',
@@ -57,7 +58,7 @@ const TEAMS_GR = [
     'Galatasaray' => 'Γαλατασαράι', 'Fenerbahçe' => 'Φενερμπαχτσέ', 'Celtic' => 'Σέλτικ', 'Rangers' => 'Ρέιντζερς',
     'Club Brugge' => 'Μπριζ', 'Union SG' => 'Ουνιόν Σεν Ζιλουάζ', 'Anderlecht' => 'Άντερλεχτ', 'Slavia Praha' => 'Σλάβια Πράγας',
     'Sparta Praha' => 'Σπάρτα Πράγας', 'FC København' => 'Κοπεγχάγη', 'Copenhagen' => 'Κοπεγχάγη', 'Bodø/Glimt' => 'Μπόντο/Γκλιμτ',
-    'Qarabağ' => 'Καραμπάχ', 'Kairat' => 'Καϊράτ', 'Pafos' => 'Πάφος', 'Shakhtar' => 'Σαχτάρ', 'Dinamo Zagreb' => 'Ντινάμο Ζάγκρεμπ',
+    'Qarabağ' => 'Καραμπάχ', 'Kairat' => 'Καϊράτ', 'Pafos' => 'Πάφος', 'Shakhtar' => 'Σαχτάρ', 'Shaktar' => 'Σαχτάρ', 'Dinamo Zagreb' => 'Ντινάμο Ζάγκρεμπ',
     'Red Bull Salzburg' => 'Σάλτσμπουργκ', 'Sturm Graz' => 'Στουρμ Γκρατς', 'Young Boys' => 'Γιανγκ Μπόις', 'Crvena Zvezda' => 'Ερυθρός Αστέρας',
     'Ferencváros' => 'Φερεντσβάρος', 'Midtjylland' => 'Μίντιλαντ', 'Malmö FF' => 'Μάλμε', 'Basel' => 'Βασιλεία',
 ];
