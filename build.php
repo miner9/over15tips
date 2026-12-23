@@ -76,13 +76,16 @@ $cap .= "\n📲 Δωρεάν κάθε πρωί στο Telegram — link στο b
 file_put_contents("$out/share/caption.txt", $cap);
 // Feed για αυτόματο post στο Facebook (Make.com): έχει εγγραφή μόνο την ημέρα των tips, από τις 08:00
 $fbItem = '';
-if ($pk['tips'] && $pk['day'] === date('Y-m-d') && (int)date('G') >= 8) {
+if ($pk['tips']) {
     $fbCap = str_replace(['Telegram — link στο bio', 'Ανάλυση: ' . preg_replace('#^https?://#', '', SITE_URL)], [TELEGRAM_URL ? 'Telegram: ' . TELEGRAM_URL : 'Telegram', 'Ανάλυση: ' . SITE_URL], $cap);
     $img = SITE_URL . '/share/post.png?d=' . $pk['day'];
     $x1 = fn($t) => htmlspecialchars($t, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $fbItem = '<item><title>' . $x1("Προγνωστικά Over 1.5 — $dayLbl") . '</title><link>' . $x1(SITE_URL . '/?d=' . $pk['day']) . '</link><guid isPermaLink="false">over15-' . $pk['day'] . '</guid><pubDate>' . date(DATE_RSS, strtotime($pk['day'] . ' 08:00')) . '</pubDate><description>' . $x1($fbCap) . '</description><enclosure url="' . $x1($img) . '" type="image/png" length="0"/></item>';
 }
-file_put_contents("$out/share/facebook.xml", '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>' . e(SITE_NAME) . '</title><link>' . e(SITE_URL) . '</link><description>Tips ημέρας για Facebook</description>' . $fbItem . '</channel></rss>');
+$fbFeed = fn($item) => '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>' . e(SITE_NAME) . '</title><link>' . e(SITE_URL) . '</link><description>Tips ημέρας για Facebook</description>' . $item . '</channel></rss>';
+$fbToday = $pk['day'] === date('Y-m-d') && (int)date('G') >= 8;
+file_put_contents("$out/share/facebook.xml", $fbFeed($fbToday ? $fbItem : ''));
+file_put_contents("$out/share/facebook-next.xml", $fbFeed($fbItem)); // προεπισκόπηση, δεν δημοσιεύεται
 $v = date('YmdHi');
 file_put_contents("$out/share/index.html", '<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Social — ' . e(SITE_NAME) . '</title>
 <style>body{font-family:system-ui,sans-serif;background:#0a0e13;color:#e9eef4;margin:0;padding:18px;max-width:560px;margin:auto}h1{font-size:20px}h2{font-size:15px;color:#8796a8;margin:22px 0 8px}img{width:100%;border-radius:12px;border:1px solid #283545}a.b,button{display:block;width:100%;text-align:center;background:#2bd576;color:#04140b;font-weight:800;padding:12px;border-radius:10px;margin-top:8px;text-decoration:none;border:0;font-size:15px}pre{white-space:pre-wrap;background:#121922;border:1px solid #283545;border-radius:10px;padding:12px;font-size:14px}p{color:#8796a8;font-size:13px}</style></head><body>
