@@ -75,10 +75,12 @@ function cmd_tips(bool $next = false): void {
     $msg .= "<i>Με βάση τα στατιστικά της σεζόν</i>\n\n";
     foreach ($tips as $t) {
         $icon = $t['conf'] >= 85 ? '🔥' : '✅';
-        $msg .= "$icon <b>" . e($t['home']['g']) . ' – ' . e($t['away']['g']) . "</b>\n";
+        $url = SITE_URL . '/agonas/' . match_slug($t); // πάτημα στον αγώνα = ανάλυση
+        $msg .= "$icon <b><a href=\"" . e($url) . '">' . e($t['home']['g']) . ' – ' . e($t['away']['g']) . "</a></b>\n";
         $msg .= '🕒 ' . date('H:i', $t['ts']) . ' · ' . e($t['leagueName']) . "\n";
         $msg .= "📈 {$t['conf']}% · Over στα πρόσφατα {$t['hits']}/6 · Δίκαιη απόδ. " . number_format($t['fair'], 2) . "\n\n";
     }
+    $msg .= "👆 Πάτα σε έναν αγώνα για την ανάλυσή του\n";
     $msg .= footer();
 
     $img = __DIR__ . '/dist/share/post.png';

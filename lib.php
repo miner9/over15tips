@@ -103,16 +103,17 @@ function team_strength(array $matches, int $teamId, string $beforeUtc, float $mu
     ];
 }
 
-function team_last3(array $matches, int $teamId, string $beforeUtc): array {
+function team_last3(array $matches, int $teamId, string $beforeUtc, int $n = 3): array {
     $played = array_filter($matches, fn($m) =>
         $m['status'] === 'FINISHED' && $m['utc'] < $beforeUtc &&
         ($m['h']['id'] === $teamId || $m['a']['id'] === $teamId));
     usort($played, fn($x, $y) => strcmp($y['utc'], $x['utc']));
     $out = [];
-    foreach (array_slice($played, 0, 3) as $m) {
+    foreach (array_slice($played, 0, $n) as $m) {
         $home = $m['h']['id'] === $teamId;
         $out[] = [
             'opp' => gr_team($home ? $m['a']['n'] : $m['h']['n']),
+            'oppn' => $home ? $m['a']['n'] : $m['h']['n'],
             'venue' => $home ? 'H' : 'A',
             'gf' => $home ? $m['hg'] : $m['ag'],
             'ga' => $home ? $m['ag'] : $m['hg'],
@@ -202,7 +203,7 @@ function analyse(array $data, string $mk = 'o15', ?int $min = null, bool $withTo
             $tips[] = [
                 'id' => $m['id'], 'league' => $code, 'leagueName' => LEAGUES[$code] ?? $code,
                 'ts' => strtotime($m['utc']), 'home' => $home, 'away' => $away,
-                'H' => $H, 'A' => $A, 'xg' => $l, 'mk' => $use, 'm' => $mkt,
+                'H' => $H, 'A' => $A, 'xg' => $l, 'xh' => $lh, 'xa' => $la, 'mk' => $use, 'm' => $mkt,
                 'hits' => $mkt[$use]['hits'], 'conf' => $mkt[$use]['conf'], 'fair' => $mkt[$use]['fair'],
                 'st' => $m['status'], 'hg' => $m['hg'], 'ag' => $m['ag'],
             ];

@@ -4,10 +4,12 @@ if (PHP_SAPI !== 'cli') exit;
 define('STATIC_BUILD', true);
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/articles.php';
+require_once __DIR__ . '/analysis.php';
 if (!is_demo() && (!is_file(CACHE_FILE) || time() - filemtime(CACHE_FILE) > 600)) refresh_cache();
 
 $out = __DIR__ . '/dist';
 @mkdir("$out/agonas", 0755, true);
+@mkdir("$out/en/match", 0755, true);
 
 // καταγραφή προτάσεων + αποτελεσμάτων (ιστορικό επιτυχίας)
 $data = load_data();
@@ -44,14 +46,15 @@ foreach (LEAGUES as $code => $name) {
     $urls[] = SITE_URL . '/' . substr($f, 0, -5);
 }
 // σελίδα για κάθε αγώνα που εμφανίζεται σε τουλάχιστον μία αγορά
-$matchPages = array_filter(analyse($data, 'all', null, true), function ($t) {
-    foreach (MARKETS as $k => $info) if ($t['m'][$k]['conf'] >= $info['min']) return true;
-    return false;
-});
+$matchPages = match_pages($data);
+file_put_contents("$out/en/index.html", render(['p' => 'en']));
+$urls[] = SITE_URL . '/en/';
 foreach ($matchPages as $t) {
     $f = 'agonas/' . match_slug($t) . '.html';
     file_put_contents("$out/$f", render(['p' => 'match', 'id' => $t['id']]));
     $urls[] = SITE_URL . '/' . substr($f, 0, -5);
+    file_put_contents("$out/en/match/" . match_slug($t) . '.html', render(['p' => 'enmatch', 'id' => $t['id']]));
+    $urls[] = SITE_URL . '/en/match/' . match_slug($t);
 }
 echo count($matchPages) . " σελίδες αγώνων\n";
 // Μόνιμες σελίδες για αγώνες που έπαιξαν (τελευταίες 120 ημέρες), ώστε τα παλιά URL να μην επιστρέφουν 404
@@ -61,6 +64,7 @@ foreach ($data['leagues'] as $code => $ms) foreach ($ms as $m) {
     if (isset($have[$m['id']]) || $m['status'] !== 'FINISHED' || $m['utc'] < $since) continue;
     $f = 'agonas/' . slugify($m['h']['n'] . ' ' . $m['a']['n']) . '-' . date('Y-m-d', strtotime($m['utc'])) . '.html';
     file_put_contents("$out/$f", render(['p' => 'past', 'id' => $m['id']]));
+    if ($m['utc'] >= EN_SINCE) file_put_contents("$out/en/match/" . basename($f), render(['p' => 'enpast', 'id' => $m['id']]));
     $past++;
 }
 echo "$past σελίδες ολοκληρωμένων αγώνων\n";

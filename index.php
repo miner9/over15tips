@@ -1,9 +1,10 @@
 <?php
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/articles.php';
+require_once __DIR__ . '/analysis.php';
 
 $page = $_GET['p'] ?? 'home';
-if (!in_array($page, ['home', 'over25', 'gg', 'method', 'privacy', 'terms', 'match', 'results', 'live', 'table', 'art', 'paroli', 'past', '404'], true)) $page = 'home';
+if (!in_array($page, ['home', 'over25', 'gg', 'method', 'privacy', 'terms', 'match', 'results', 'live', 'table', 'art', 'paroli', 'past', '404', 'en', 'enmatch', 'enpast'], true)) $page = 'home';
 $ART = $page === 'art' ? (ARTICLES[$_GET['a'] ?? ''] ?? null) : null;
 if ($page === 'art' && !$ART) $page = 'home';
 if ($ART) $ART = array_map(fn($x) => str_replace('{SITE}', SITE_NAME, $x), $ART);
@@ -13,21 +14,21 @@ $LIST_PAGES = ['home' => 'o15', 'over25' => 'o25', 'gg' => 'gg'];
 $mk = $LIST_PAGES[$page] ?? 'o15';
 $ML = MARKETS[$mk]['label'];
 $data = load_data();
-$tips = isset($LIST_PAGES[$page]) ? analyse($data, $mk, null, true) : ($page === 'match' ? analyse($data, 'all', null, true) : []);
+$tips = isset($LIST_PAGES[$page]) ? analyse($data, $mk, null, true) : (in_array($page, ['match', 'enmatch'], true) ? analyse($data, 'all', null, true) : []);
 // Κουπόνι ημέρας: μόνο αγώνες της ίδιας (πιο κοντινής) ημέρας
 $coupon = pick_day_tips(array_filter($tips, fn($t) => $t['ts'] > time()), MARKETS[$mk]['def'], 3);
 $top3 = $coupon['tips'];
 $stats = track_stats(load_tracked(), 30, MARKETS[$mk]['def'], $mk);
 $M = null;
-if ($page === 'match') {
+if ($page === 'match' || $page === 'enmatch') {
     foreach ($tips as $t) if ((string)$t['id'] === (string)($_GET['id'] ?? '')) $M = $t;
-    if (!$M) $page = 'home';
+    if (!$M) $page = $page === 'match' ? 'home' : 'en';
 }
 // Ολοκληρωμένος αγώνας (μόνιμη σελίδα αποτελέσματος, ώστε τα παλιά URL να μη βγάζουν 404)
 $P = null;
-if ($page === 'past') {
+if ($page === 'past' || $page === 'enpast') {
     foreach ($data['leagues'] as $code => $ms) foreach ($ms as $m) if ((string)$m['id'] === (string)($_GET['id'] ?? '')) $P = $m + ['lg' => $code, 'ts' => strtotime($m['utc'])];
-    if (!$P) $page = 'home';
+    if (!$P) $page = $page === 'past' ? 'home' : 'en';
 }
 $updated = $data['fetched'] ? date('d/m H:i', $data['fetched']) : '—';
 $totalUpcoming = 0;
@@ -83,8 +84,39 @@ if ($M) {
     $canon = SITE_URL . '/agonas/' . match_slug($M);
 }
 
+// Αγγλικές σελίδες + αντιστοίχιση γλωσσών (hreflang)
+$EN = in_array($page, ['en', 'enmatch', 'enpast'], true);
+$alt = null; // [ελληνικό path, αγγλικό path]
+if ($M) {
+    $alt = ['/agonas/' . match_slug($M), '/en/match/' . match_slug($M)];
+    $has = false; foreach (MARKETS as $k => $info) $has = $has || $M['m'][$k]['conf'] >= $info['min'];
+    if (!$has) $alt = null;
+} elseif ($P && $P['utc'] >= EN_SINCE) {
+    $sl = slugify($P['h']['n'] . ' ' . $P['a']['n']) . '-' . date('Y-m-d', $P['ts']);
+    $alt = ['/agonas/' . $sl, '/en/match/' . $sl];
+} elseif ($page === 'home' || $page === 'en') $alt = ['/', '/en/'];
+if ($EN) {
+    $canon = SITE_URL . ($alt[1] ?? '/en/');
+    if ($M) {
+        $n = en_team($M['home']['n']) . ' vs ' . en_team($M['away']['n']);
+        $titles[$page] = "$n Prediction & Analysis (" . gmdate('j M', $M['ts']) . ') | ' . SITE_NAME;
+        $desc = "$n, {$M['leagueName']}, " . gmdate('j F Y', $M['ts']) . ": form, standings and stats. Over 1.5 {$M['m']['o15']['conf']}%, Over 2.5 {$M['m']['o25']['conf']}%, both teams to score {$M['m']['gg']['conf']}%.";
+    } elseif ($P) {
+        $n = en_team($P['h']['n']) . ' – ' . en_team($P['a']['n']);
+        $titles[$page] = "$n {$P['hg']}-{$P['ag']} (" . gmdate('j M', $P['ts']) . ') Result | ' . SITE_NAME;
+        $desc = "$n final score and how our goal predictions did.";
+    } else {
+        $titles[$page] = 'Football Match Analysis & Over 1.5 Goals Predictions | ' . SITE_NAME;
+        $desc = 'Free match analysis with form, standings and season stats, plus Over 1.5, Over 2.5 and both teams to score probabilities for ' . count(LEAGUES) . ' European competitions.';
+    }
+}
+$altHref = function (int $i) use ($alt, $M, $P) { // link αλλαγής γλώσσας
+    if (!$alt) return $i ? en_index_url() : './';
+    if (is_static()) return $alt[$i] === '/' ? './' : $alt[$i];
+    return $M ? '?p=' . ($i ? 'enmatch' : 'match') . '&id=' . $M['id'] : ($P ? '?p=' . ($i ? 'enpast' : 'past') . '&id=' . $P['id'] : ($i ? '?p=en' : './'));
+};
 ?><!DOCTYPE html>
-<html lang="el">
+<html lang="<?= $EN ? 'en' : 'el' ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -92,10 +124,11 @@ if ($M) {
 <meta name="description" content="<?= e($desc) ?>">
 <?php // Σελίδες χωρίς δικό τους περιεχόμενο (404, αποτελέσματα χωρίς πρόβλεψη) δεν χρειάζονται ευρετηρίαση
 $thin = $page === '404';
-if ($page === 'past') { $trk = load_tracked(); $thin = !array_filter(['', 'o25:', 'gg:'], fn($k) => isset($trk[$k . $P['id']])); }
+if ($P) { $trk = load_tracked(); $thin = !array_filter(['', 'o25:', 'gg:'], fn($k) => isset($trk[$k . $P['id']])); }
 if ($thin): ?><meta name="robots" content="noindex, follow"><?php endif; ?>
 <?php if ($page !== '404'): ?><link rel="canonical" href="<?= e($canon) ?>"><?php endif; ?>
-<meta property="og:site_name" content="<?= e(SITE_NAME) ?>"><meta property="og:locale" content="el_GR">
+<?php if ($alt): ?><link rel="alternate" hreflang="el" href="<?= e(SITE_URL . $alt[0]) ?>"><link rel="alternate" hreflang="en" href="<?= e(SITE_URL . $alt[1]) ?>"><link rel="alternate" hreflang="x-default" href="<?= e(SITE_URL . $alt[1]) ?>"><?php endif; ?>
+<meta property="og:site_name" content="<?= e(SITE_NAME) ?>"><meta property="og:locale" content="<?= $EN ? 'en_GB' : 'el_GR' ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
 <meta property="og:title" content="<?= e($titles[$page]) ?>">
 <meta property="og:type" content="website">
@@ -403,12 +436,23 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
   #tabs a{display:grid;justify-items:center;gap:3px;padding:4px 0;font-size:11px;font-weight:600;color:var(--mut)}#tabs a.on{color:var(--acc)}#tabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   body{padding-bottom:62px}#ck{bottom:74px!important}
 }
+/* ανάλυση αγώνα */
+.pc-r small.anl{color:var(--acc);font-weight:700}
+.page h3{font-size:15px;margin:18px 0 4px}
+.lang{font-size:13px;font-weight:700;color:var(--mut);padding:7px 10px;border:1px solid var(--line2);border-radius:9px;margin-left:auto;white-space:nowrap}.lang:hover{color:var(--tx)}
+.cmp{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:12px 0;font-variant-numeric:tabular-nums;table-layout:fixed}
+.cmp th,.cmp td{padding:10px 12px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}.cmp td{font-weight:700}.cmp tbody th{color:var(--mut);font-weight:500;font-size:13px}.cmp tbody tr:last-child>*{border-bottom:0}
+.fm5{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:12px 0}.page .fm5 li{display:grid;grid-template-columns:22px 34px minmax(0,1fr);gap:8px}
+.fm5 i{font:700 11.5px/20px var(--mono);text-align:center;border-radius:4px;background:rgba(255,255,255,.07);color:var(--mut)}.fm5 .rw{background:var(--acc-bg);color:var(--acc)}.fm5 .rl{background:rgba(239,93,93,.1);color:var(--red)}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.sig>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.sig h3{margin:0 0 8px}.sig .pro h3{color:var(--acc)}.sig .con h3{color:var(--gold)}.sig li,.sig p{font-size:14px;margin-bottom:6px}.sig ul{padding-left:17px}
+@media(max-width:600px){.sig{grid-template-columns:1fr}.cmp th,.cmp td{padding:9px 6px;font-size:13px}.lang+.btn-tg{margin-left:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="<?= isset($LIST_PAGES[$page]) ? 'lst' : '' ?>">
 <header><div class="wrap hd">
-  <a href="./" class="logo"><span class="logo-mark">1.5</span><span><?= preg_replace('/(\d[\d.]*)/', '<b>$1</b>', e(SITE_NAME)) ?></span></a>
+  <a href="<?= $EN ? en_index_url() : './' ?>" class="logo"><span class="logo-mark">1.5</span><span><?= preg_replace('/(\d[\d.]*)/', '<b>$1</b>', e(SITE_NAME)) ?></span></a>
+  <?php if ($EN): ?><nav><a href="<?= en_index_url() ?>" class="on">Match analysis</a></nav><?php else: ?>
   <nav>
     <a href="./" class="<?= $page === 'home' ? 'on' : '' ?>">Over 1.5</a>
     <a href="?p=over25" class="<?= $page === 'over25' ? 'on' : '' ?>">Over 2.5</a>
@@ -418,7 +462,9 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
     <a href="<?= e(table_url(array_key_first(LEAGUES))) ?>" class="<?= $page === 'table' ? 'on' : '' ?>">Βαθμολογίες</a>
     <a href="?p=results" class="<?= $page === 'results' ? 'on' : '' ?>">Ιστορικό</a>
   </nav>
-  <?php if (TELEGRAM_URL): ?><a class="btn-tg" href="<?= e(TELEGRAM_URL) ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.8 15.3 9.6 19c.4 0 .6-.2.8-.4l2-1.9 4.1 3c.8.4 1.3.2 1.5-.7L20.9 5c.3-1.2-.4-1.7-1.2-1.4L3.4 9.9c-1.1.4-1.1 1.1-.2 1.4l4.2 1.3 9.7-6.1c.5-.3.9-.1.5.2"/></svg>Telegram</a><?php endif; ?>
+  <?php endif; ?>
+  <a class="lang" href="<?= e($altHref($EN ? 0 : 1)) ?>" hreflang="<?= $EN ? 'el' : 'en' ?>" lang="<?= $EN ? 'el' : 'en' ?>"><?= $EN ? 'Ελληνικά' : 'English' ?></a>
+  <?php if (TELEGRAM_URL && !$EN): ?><a class="btn-tg" href="<?= e(TELEGRAM_URL) ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.8 15.3 9.6 19c.4 0 .6-.2.8-.4l2-1.9 4.1 3c.8.4 1.3.2 1.5-.7L20.9 5c.3-1.2-.4-1.7-1.2-1.4L3.4 9.9c-1.1.4-1.1 1.1-.2 1.4l4.2 1.3 9.7-6.1c.5-.3.9-.1.5.2"/></svg>Telegram</a><?php endif; ?>
 </div></header>
 
 <?php if (isset($LIST_PAGES[$page])): ?>
@@ -488,7 +534,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
       <h3>Κουπόνι ημέρας</h3>
       <p class="s">Οι υψηλότερες επιλογές <?= e($ML) ?> · <?= e(gr_day(strtotime($coupon['day']))) ?></p>
       <ul class="slip"><?php foreach ($top3 as $t): ?>
-        <li><div><div class="t"><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></div><div class="m"><?= e(gr_day($t['ts'])) ?> <?= date('H:i', $t['ts']) ?></div></div><span class="o"><?= $t['conf'] ?>%</span></li>
+        <li><div><div class="t"><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></div><div class="m"><?= e(gr_day($t['ts'])) ?> <?= date('H:i', $t['ts']) ?></div><div class="m"><?= an_short($data, $t) ?></div><a class="more" href="<?= e(match_url($t)) ?>">Ανάλυση αγώνα →</a></div><span class="o"><?= $t['conf'] ?>%</span></li>
       <?php endforeach; ?></ul>
       <div class="slip-tot"><span>Συνδυαστική πιθανότητα</span><span><?= round(100 / $prod) ?>%</span></div>
       <?= aff_btn('Παίξε το κουπόνι') ?>
@@ -520,6 +566,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
   </aside>
 </div>
 
+<?php elseif ($EN): include __DIR__ . '/en.php'; ?>
 <?php elseif ($page === 'match'): $t = $M; [$tc, $tl] = tier($t['conf']);
   $rc = $tc === 'top' ? 'var(--gold)' : ($tc === 'strong' ? 'var(--acc)' : 'var(--blue)');
   $H = $t['H']; $A = $t['A']; $hn = $t['home']['g']; $an = $t['away']['g']; ?>
@@ -538,16 +585,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
     <div style="--p:<?= $x['conf'] ?>;--rc:<?= $x['conf'] < $info['min'] ? 'var(--mut)' : ['top' => 'var(--gold)', 'strong' => 'var(--acc)', 'good' => 'var(--blue)'][$xt] ?>"><b><?= e($info['label']) ?></b><div class="bar"><i></i></div><span class="pp"><?= $x['conf'] ?>%</span><small>Δίκαιη απόδοση <?= number_format($x['fair'], 2) ?><br><span class="sep"> · </span><?= $x['hits'] ?>/6 στα πρόσφατα</small></div>
   <?php endforeach; ?></div>
   <?= ad_slot(ADSENSE_SLOT_TOP, 'ad-top') ?>
-  <h2>Ανάλυση</h2>
-  <p>Η <b><?= e($hn) ?></b> είδε 2+ γκολ σε <?= $H['hits'] ?> από τα τελευταία 3 παιχνίδια πρωταθλήματος, με μέσο όρο <?= number_format($H['avgTot'], 1) ?> γκολ ανά αγώνα (<?= number_format($H['avgFor'], 1) ?> υπέρ, <?= number_format($H['avgAg'], 1) ?> κατά).
-  Η <b><?= e($an) ?></b> είδε Over 1.5 σε <?= $A['hits'] ?> από τα 3, με μέσο όρο <?= number_format($A['avgTot'], 1) ?> γκολ (<?= number_format($A['avgFor'], 1) ?> υπέρ, <?= number_format($A['avgAg'], 1) ?> κατά).</p>
-  <p>Σε όλη τη σεζόν, η <?= e($hn) ?> βάζει <?= number_format($H['s']['avgFor'], 1) ?> και δέχεται <?= number_format($H['s']['avgAg'], 1) ?> γκολ ανά αγώνα (<?= $H['s']['n'] ?> αγώνες). Η <?= e($an) ?> βάζει <?= number_format($A['s']['avgFor'], 1) ?> και δέχεται <?= number_format($A['s']['avgAg'], 1) ?> (<?= $A['s']['n'] ?> αγώνες).</p>
-  <p>Συνδυάζοντας την επίθεση κάθε ομάδας στη σεζόν με την άμυνα του αντιπάλου, τα αναμενόμενα γκολ του αγώνα βγαίνουν <b><?= number_format($t['xg'], 2) ?></b>. Η τελική μας εκτίμηση για <b>Over 1.5 γκολ είναι <?= $t['conf'] ?>%</b>, που αντιστοιχεί σε δίκαιη απόδοση <?= number_format($t['fair'], 2) ?>. Αν η απόδοση που βρίσκεις είναι μεγαλύτερη, το στοίχημα έχει αξία σύμφωνα με το μοντέλο.</p>
-  <h2>Τελευταία 3 παιχνίδια</h2>
-  <div class="form" style="border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:18px 0">
-    <div><h4><?= e($hn) ?> <span><?= $H['hits'] ?>/3</span></h4><ul><?= form_rows($H) ?></ul></div>
-    <div><h4><?= e($an) ?> <span><?= $A['hits'] ?>/3</span></h4><ul><?= form_rows($A) ?></ul></div>
-  </div>
+  <?= analysis_html($data, $t, 'el') ?>
   <?php if (TELEGRAM_URL): ?><div class="cta-tg"><div><b>Θες τα tips κάθε πρωί στο κινητό;</b><p>Δωρεάν κανάλι Telegram με τις ισχυρότερες επιλογές και τα αποτελέσματα.</p></div><a class="btn-tg" href="<?= e(TELEGRAM_URL) ?>" target="_blank" rel="noopener">Μπες στο κανάλι</a></div><?php endif; ?>
   <?php if (AFF_URL): ?><p><?= aff_btn(AFF_OFFER) ?></p><?php endif; ?>
   <?php $tips = array_values(array_filter($tips, fn($o) => $o['conf'] >= MIN_SHOW));
@@ -560,7 +598,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
   <?php endforeach; ?></ul><?php endif; ?>
   <?= ad_slot(ADSENSE_SLOT_BOTTOM) ?>
   <p style="font-size:12px;color:var(--mut2);margin-top:18px">Στατιστική εκτίμηση, όχι εγγύηση. 21+ | Παίξε υπεύθυνα.</p>
-  <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'SportsEvent', 'name' => "$hn vs $an", 'startDate' => date('c', $t['ts']), 'sport' => 'Soccer', 'homeTeam' => ['@type' => 'SportsTeam', 'name' => $hn], 'awayTeam' => ['@type' => 'SportsTeam', 'name' => $an], 'endDate' => date('c', $t['ts'] + 7200), 'image' => [SITE_URL . '/assets/og.png'], 'description' => "$hn – $an ({$t['leagueName']}): Over 1.5 {$t['m']['o15']['conf']}%, Over 2.5 {$t['m']['o25']['conf']}%, Γκολ-Γκολ {$t['m']['gg']['conf']}%.", 'location' => ['@type' => 'Place', 'name' => 'Γήπεδο ' . $hn, 'address' => ['@type' => 'PostalAddress', 'name' => $t['home']['n'], 'addressCountry' => ['PL' => 'GB', 'ELC' => 'GB', 'PD' => 'ES', 'SA' => 'IT', 'BL1' => 'DE', 'FL1' => 'FR', 'DED' => 'NL', 'PPL' => 'PT'][$t['league']] ?? 'EU']], 'organizer' => ['@type' => 'Organization', 'name' => $t['leagueName']], 'performer' => [['@type' => 'SportsTeam', 'name' => $hn], ['@type' => 'SportsTeam', 'name' => $an]], 'eventStatus' => 'https://schema.org/EventScheduled', 'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode'], JSON_UNESCAPED_UNICODE) ?></script>
+  <?= match_ld($t, 'el') ?>
 </div>
 
 <?php elseif ($page === 'past'):
@@ -628,7 +666,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
     <div class="pc">
       <div class="pc-h"><b><?= e($ttl) ?></b><small><?= e($sub) ?></small></div>
       <?php foreach ($sel as $t): ?>
-      <a class="pc-r" href="<?= e(match_url($t)) ?>"><span><b><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></b><small><?= e($t['leagueName']) ?> · <?= date('H:i', $t['ts']) ?></small></span><span class="pc-m"><?= e($lbl) ?><small><?= $t['conf'] ?>% · <?= number_format($t['fair'], 2) ?></small></span></a>
+      <a class="pc-r" href="<?= e(match_url($t)) ?>"><span><b><?= e($t['home']['g']) ?> – <?= e($t['away']['g']) ?></b><small><?= e($t['leagueName']) ?> · <?= date('H:i', $t['ts']) ?></small><small><?= an_short($data, $t) ?></small><small class="anl">Ανάλυση αγώνα →</small></span><span class="pc-m"><?= e($lbl) ?><small><?= $t['conf'] ?>% · <?= number_format($t['fair'], 2) ?></small></span></a>
       <?php endforeach; ?>
       <div class="pc-f"><span>Πιθανότητα <b><?= round($p * 100) ?>%</b></span><span>Δίκαιη απόδοση <b><?= number_format($fo, 2) ?></b></span></div>
     </div>
@@ -772,6 +810,17 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
 </div>
 <?php endif; ?>
 
+<?php if ($EN): ?>
+<footer><div class="wrap">
+  <div class="fcols">
+    <div class="rg"><span class="r18">21+</span><span>For adults only (21+ in Greece). Gambling can be addictive and you can lose money. Help in Greece: 1114.</span></div>
+    <div><h4>Over15 Tips</h4><a href="<?= en_index_url() ?>">Match analysis</a><a href="./" hreflang="el">Greek site</a></div>
+    <div><h4>In Greek</h4><a href="?p=results" hreflang="el">Track record</a><a href="?p=method" hreflang="el">Method</a></div>
+    <div><h4>Legal (Greek)</h4><a href="?p=terms" hreflang="el">Terms</a><a href="?p=privacy" hreflang="el">Privacy</a><a href="#" id="ckset">Cookie settings</a></div>
+  </div>
+  <p class="legal">© <?= date('Y') ?> <?= e(SITE_NAME) ?> · Predictions are statistical estimates, not guarantees. Data: football-data.org</p>
+</div></footer>
+<?php else: ?>
 <footer><div class="wrap">
   <div class="fcols">
     <div class="rg"><span class="r18">21+</span><span>Παίξε υπεύθυνα. Το στοίχημα ενέχει κίνδυνο εθισμού και απώλειας περιουσίας. Γραμμή βοήθειας: 1114.</span></div>
@@ -789,7 +838,10 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
   <a href="<?= e(table_url(array_key_first(LEAGUES))) ?>" class="<?= $page === 'table' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Βαθμολογίες</a>
   <a href="?p=results" class="<?= $page === 'results' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Ιστορικό</a>
 </nav>
+<?php endif; ?>
+<?php if ($EN): ?><div id="ck"><span>We would like to use Google cookies for ads. They load only if you accept. <a href="?p=privacy">More (Greek)</a></span><span class="ckb"><button id="ckno">Reject</button><button id="ckok">Accept</button></span></div><?php else: ?>
 <div id="ck"><span>Θέλουμε να χρησιμοποιήσουμε cookies της Google για διαφημίσεις. Φορτώνουν μόνο αν τα αποδεχτείς. <a href="?p=privacy">Περισσότερα</a></span><span class="ckb"><button id="ckno">Απόρριψη</button><button id="ckok">Αποδοχή</button></span></div>
+<?php endif; ?>
 
 <script>
 (function(){
@@ -831,8 +883,8 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
     var st=m[0],h=m[1],a=m[2],on=st==='IN_PLAY'||st==='PAUSED',fin=st==='FINISHED',min=m[3]?m[3]+"' ":'';
     if(!on&&!fin) return; if(fin) e.dataset.done='1';
     if(e.classList.contains('lv')){var ok=hit(e.dataset.mk,h,a);e.hidden=false;
-      if(fin){e.className='lv '+(ok?'win':'lose');e.textContent='Τελικό '+h+'-'+a+(ok?' ✅':' ❌')}
-      else{e.className='lv on';e.textContent=(st==='PAUSED'?'Ημίχρ. ':'LIVE '+min)+h+'-'+a+(ok?' ✅':'')}
+      if(fin){e.className='lv '+(ok?'win':'lose');e.textContent='<?= $EN ? 'FT' : 'Τελικό' ?> '+h+'-'+a+(ok?' ✅':' ❌')}
+      else{e.className='lv on';e.textContent=(st==='PAUSED'?'<?= $EN ? 'HT' : 'Ημίχρ.' ?> ':'LIVE '+min)+h+'-'+a+(ok?' ✅':'')}
     }else{var s=e.querySelector('.s b'),t=e.querySelector('.t');if(s)s.textContent=h+' - '+a;
       e.classList.toggle('lvon',on);if(t)t.textContent=fin?'Τελ.':(st==='PAUSED'?'Ημ.':(m[3]?m[3]+"'":'LIVE'))}
   })}
