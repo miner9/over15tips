@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '0 */3 * * *'   # ανανέωση site κάθε 3 ώρες
     - cron: '0 7 * * *'     # 09:00 Ελλάδας (χειμώνας): αποτελέσματα χθες
-    - cron: '30 8 * * *'    # 10:30 Ελλάδας (χειμώνας): tips ημέρας
+    - cron: '30 8 * * *'    # εφεδρική εκτέλεση· τα tips φεύγουν με την πρώτη μετά τις 08:00 Ελλάδας
   workflow_dispatch:
     inputs:
       telegram:
@@ -35,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # η πιο πρόσφατη κατάσταση, ώστε να ξέρουμε αν τα tips στάλθηκαν ήδη
 
       - name: Telegram — αποτελέσματα
         if: github.event.schedule == '0 7 * * *' || inputs.telegram == 'results'
@@ -55,8 +57,8 @@ jobs:
           ls -la dist/share
 
       - name: Telegram — tips
-        if: github.event.schedule == '30 8 * * *' || inputs.telegram == 'tips'
-        run: php telegram.php tips
+        if: github.event_name == 'schedule' || inputs.telegram == 'tips'
+        run: php telegram.php ${{ inputs.telegram == 'tips' && 'tips' || 'auto' }}   # auto: πρώτη εκτέλεση μετά τις 08:00, μία φορά τη μέρα
 
       - name: Telegram — επόμενη αγωνιστική
         if: inputs.telegram == 'next'
@@ -67,7 +69,7 @@ jobs:
           git config user.name "over15-bot"
           git config user.email "bot@users.noreply.github.com"
           git add data/posted data/tracked.json 2>/dev/null || git add data/posted
-          git diff --cached --quiet || (git commit -m "history update" && git pull --rebase -q && git push)
+          git diff --cached --quiet || { git commit -m "history update"; for i in 1 2 3 4 5; do git pull --rebase -q && git push && exit 0; sleep 5; done; exit 1; }
 
       - name: Publish to branch "site" (Cloudflare Pages)
         uses: peaceiris/actions-gh-pages@v4

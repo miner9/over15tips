@@ -94,6 +94,13 @@ function cmd_tips(bool $next = false): void {
     }
 }
 
+/** Αυτόματα tips: μία φορά τη μέρα, με την πρώτη εκτέλεση μετά τις 08:00 (τα προγράμματα του GitHub καθυστερούν ώρες). */
+function cmd_auto(): void {
+    if ((int)date('G') < 8) { echo "Πριν τις 08:00 — τα tips φεύγουν αργότερα.\n"; return; }
+    if (is_file(POSTED_DIR . '/' . date('Y-m-d') . '.json')) { echo "Τα σημερινά tips έχουν ήδη σταλεί.\n"; return; }
+    cmd_tips();
+}
+
 function cmd_results(): void {
     $day = date('Y-m-d', strtotime('-1 day'));
     $file = POSTED_DIR . "/$day.json";
@@ -160,6 +167,7 @@ function cmd_live(): void {
 match ($argv[1] ?? '') {
     'live'    => cmd_live(),
     'tips'    => cmd_tips(),
+    'auto'    => cmd_auto(),
     'next'    => cmd_tips(true),
     'results' => cmd_results(),
     default   => print("Χρήση: php telegram.php tips|next|results|live\n"),
